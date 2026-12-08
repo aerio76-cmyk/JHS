@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>打開手帳・成長記錄本（模擬）</title>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="journal.css" />
+</head>
+<body class="journal-page">
+  <header class="topbar">
+    <a class="topbar__back" href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>首頁</a>
+    <p class="topbar__title"></p>
+    <a class="kid-chip" href="#swap" aria-label="目前是 Enisa，點一下切換到 Milo">
+      <span class="kid-chip__face"><img src="../assets/journal/girl-wave.webp" alt="" /></span>Enisa
+      <svg class="kid-chip__swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+    </a>
+  </header>
+
+  <main class="notebook">
+    <div class="page-head">
+      <h1>Enisa 的手帳</h1>
+      <p>最新：國一下・第二次段考</p>
+    </div>
+
+    <div class="quote">
+      <img src="../assets/journal/puppy-sit.webp" alt="" />
+      <p>今天也慢慢來就好，一步一步往前走。</p>
+    </div>
+
+    <div class="notes">
+      <div class="note"><div class="note__label">這次平均</div><div class="note__value">83.6<small>分</small></div><div class="note__sub">與上次相差 0.8 分</div></div>
+      <div class="note"><div class="note__label">目前最高平均</div><div class="note__value">84.4<small>分</small></div><div class="note__sub">國一下・第一次</div></div>
+      <div class="note"><div class="note__label">已記錄</div><div class="note__value">5<small>／18 次</small></div><div class="note__sub">國一下還有 1 次</div></div>
+      <div class="note"><div class="note__label">校排名</div><div class="note__value">42<small>名</small></div><div class="note__sub">前進 6 名</div></div>
+    </div>
+
+    <section class="scrap" aria-labelledby="verdictTitle">
+      <h2 id="verdictTitle">學習總評 <small>跟自己比</small></h2>
+      <div class="verdict">
+        <img src="../assets/journal/stamp-stable.webp" alt="" />
+        <div>
+          <p class="verdict__name">穩定發揮</p>
+          <p class="verdict__text">這次平均落在自己平常的水準，節奏很穩。數學 86 分是這學期第二高。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="scrap scrap--tape-r" id="milestones" aria-labelledby="msTitle">
+      <h2 id="msTitle">里程碑 <small>已得到 5 張</small></h2>
+      <ul class="stickers">
+        <li><img src="../assets/journal/ms-rank-up.webp" alt="" />名次前進<small>國一下・第二次</small></li>
+        <li><img src="../assets/journal/ms-semester.webp" alt="" />學期完成<small>國一上</small></li>
+        <li><img src="../assets/journal/ms-avg-high.webp" alt="" />平均新高<small>國一下・第一次</small></li>
+        <li><img src="../assets/journal/ms-subject-high.webp" alt="" />科目新高<small>國一上・第二次</small></li>
+        <li><img src="../assets/journal/ms-first.webp" alt="" />踏出第一步<small>國一上・第一次</small></li>
+      </ul>
+    </section>
+  </main>
+
+  <nav class="dock" aria-label="快捷列">
+    <a href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>首頁</a>
+    <a href="growth.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/><path d="M15.5 8H19v3.5"/></svg>成長圖表</a>
+    <a href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z"/><path d="M9 4.5v13M15 6.5v13"/></svg>學年地圖</a>
+    <a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l3 3v14h-11Z"/><path d="M14.5 3.5v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>歷史紀錄</a>
+    <a href="library.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h9.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M5 18.5a2 2 0 0 1 2-2h10.5"/><path d="M9 7.5h5"/></svg>資料庫</a>
+  </nav>
+  <script src="mockup.js"></script>
+</body>
+</html>

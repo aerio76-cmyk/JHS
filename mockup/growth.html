@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>成長圖表・成長記錄本（模擬）</title>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="journal.css" />
+</head>
+<body class="journal-page">
+  <header class="topbar">
+    <a class="topbar__back" href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>首頁</a>
+    <p class="topbar__title"></p>
+    <a class="kid-chip" href="#swap" aria-label="目前是 Enisa，點一下切換到 Milo">
+      <span class="kid-chip__face"><img src="../assets/journal/girl-wave.webp" alt="" /></span>Enisa
+      <svg class="kid-chip__swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+    </a>
+  </header>
+
+  <main class="notebook">
+    <div class="page-head">
+      <img class="page-head__art" src="../assets/journal/head-growth.webp" alt="" />
+      <h1>成長圖表</h1>
+      <p>只跟自己比，看看一路走來的樣子</p>
+    </div>
+
+    <section class="scrap" aria-labelledby="avgTitle">
+      <h2 id="avgTitle">平均走勢 <small>18 次段考</small></h2>
+      <div class="graph"><svg data-chart="avg" viewBox="0 0 640 220" role="img" aria-label="各次段考平均分數折線圖"></svg></div>
+      <p class="scroll-hint">← 左右滑動看完整 18 次 →</p>
+    </section>
+
+    <section class="scrap scrap--tape-r" aria-labelledby="subjTitle">
+      <h2 id="subjTitle">科目走勢</h2>
+      <div class="chips" role="group" aria-label="選擇科目">
+        <button class="chip" type="button" aria-pressed="false">國文</button>
+        <button class="chip" type="button" aria-pressed="false">英文</button>
+        <button class="chip" type="button" aria-pressed="true">數學</button>
+        <button class="chip" type="button" aria-pressed="false">自然</button>
+        <button class="chip" type="button" aria-pressed="false">社會</button>
+      </div>
+      <div class="graph"><svg data-chart="math" viewBox="0 0 640 220" role="img" aria-label="數學分數折線圖"></svg></div>
+    </section>
+  </main>
+
+  <nav class="dock" aria-label="快捷列">
+    <a href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>首頁</a>
+    <a href="growth.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/><path d="M15.5 8H19v3.5"/></svg>成長圖表</a>
+    <a href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z"/><path d="M9 4.5v13M15 6.5v13"/></svg>學年地圖</a>
+    <a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l3 3v14h-11Z"/><path d="M14.5 3.5v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>歷史紀錄</a>
+    <a href="library.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h9.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M5 18.5a2 2 0 0 1 2-2h10.5"/><path d="M9 7.5h5"/></svg>資料庫</a>
+  </nav>
+  <script src="mockup.js"></script>
+</body>
+</html>

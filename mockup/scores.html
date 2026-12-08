@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>段考成績・家長端（模擬）</title>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="journal.css" />
+</head>
+<body class="journal-page journal-page--admin">
+  <header class="admin-top">
+    <a class="topbar__back" href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>成長記錄本</a>
+    <p class="admin-top__brand"></p>
+    <button class="btn btn--small" type="button">登出</button>
+  </header>
+  <nav class="index-tabs" aria-label="管理項目">
+    <a href="#scores" aria-current="page">段考成績</a>
+    <a href="#ranks">校排名</a>
+    <a href="#students">學生資料</a>
+    <a href="#materials">學習資料</a>
+    <a href="#backup">資料備份</a>
+    <a href="#admins">白名單</a>
+  </nav>
+
+  <main class="notebook">
+    <div class="page-head page-head--admin">
+      <img class="page-head__art" src="../assets/journal/head-scores.webp" alt="" />
+      <h1>段考成績</h1>
+    </div>
+
+    <form class="scrap ledger" novalidate>
+      <fieldset class="ledger">
+        <legend class="visually-hidden">哪一次段考</legend>
+        <div class="field">
+          <label for="stu">學生</label>
+          <select class="input" id="stu"><option>Enisa</option><option>Milo</option></select>
+        </div>
+        <div class="row-3">
+          <div class="field"><label for="g">年級</label><select class="input" id="g"><option>國一</option></select></div>
+          <div class="field"><label for="s">學期</label><select class="input" id="s"><option>下學期</option></select></div>
+          <div class="field"><label for="e">段考</label><select class="input" id="e"><option>第二次</option></select></div>
+        </div>
+      </fieldset>
+      <p class="status-note" role="status">這次已有 5 科分數，修改後按「儲存成績」。</p>
+      <fieldset>
+        <legend class="score-legend">各科分數 <small>0–100，空白＝這科沒考</small></legend>
+        <div class="score-grid">
+          <div class="field"><label for="s1">國文</label><input class="input" id="s1" inputmode="decimal" value="85" /></div>
+          <div class="field"><label for="s2">英文</label><input class="input" id="s2" inputmode="decimal" value="88" /></div>
+          <div class="field"><label for="s3">數學</label><input class="input" id="s3" inputmode="decimal" value="86" /></div>
+          <div class="field"><label for="s4">自然</label><input class="input" id="s4" inputmode="decimal" value="79" /></div>
+          <div class="field"><label for="s5">社會</label><input class="input" id="s5" inputmode="decimal" value="80" /></div>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="d">考試日期（選填）</label>
+        <input class="input" type="date" id="d" value="2027-04-22" />
+      </div>
+      <div class="actions">
+        <button class="btn btn--primary" type="submit">儲存成績</button>
+        <span class="saved-stamp" aria-hidden="true">已記下</span>
+      </div>
+    </form>
+
+    <section class="scrap scrap--tape-r" aria-labelledby="ledgerTitle">
+      <h2 id="ledgerTitle">國一下 已登記 <small>Enisa</small></h2>
+      <table class="ledger-table">
+        <thead><tr><th>段考</th><th>國</th><th>英</th><th>數</th><th>自</th><th>社</th><th>平均</th></tr></thead>
+        <tbody>
+          <tr><td>第一次</td><td>85</td><td>90</td><td>88</td><td>80</td><td>79</td><td>84.4</td></tr>
+          <tr><td>第二次</td><td>85</td><td>88</td><td>86</td><td>79</td><td>80</td><td>83.6</td></tr>
+          <tr><td>第三次</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script src="mockup.js"></script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+{
+ "girl-wave": {
+  "w": 245,
+  "h": 345,
+  "srcW": 510,
+  "srcH": 718,
+  "roomW": 0.27
+ },
+ "girl-read": {
+  "w": 232,
+  "h": 334,
+  "srcW": 484,
+  "srcH": 696,
+  "roomW": 0.25623529411764706
+ },
+ "boy-wave": {
+  "w": 245,
+  "h": 338,
+  "srcW": 511,
+  "srcH": 706,
+  "roomW": 0.27
+ },
+ "boy-read": {
+  "w": 232,
+  "h": 327,
+  "srcW": 484,
+  "srcH": 682,
+  "roomW": 0.25573385518590996
+ },
+ "puppy-sleep": {
+  "w": 181,
+  "h": 100,
+  "srcW": 429,
+  "srcH": 237,
+  "roomW": 0.2
+ },
+ "puppy-sit": {
+  "w": 142,
+  "h": 178,
+  "srcW": 335,
+  "srcH": 419,
+  "roomW": 0.1561771561771562
+ },
+ "puppy-stretch": {
+  "w": 184,
+  "h": 173,
+  "srcW": 436,
+  "srcH": 410,
+  "roomW": 0.2032634032634033
+ },
+ "puppy-yawn": {
+  "w": 191,
+  "h": 170,
+  "srcW": 451,
+  "srcH": 402,
+  "roomW": 0.2102564102564103
+ },
+ "stamp-insufficient": {
+  "w": 200,
+  "h": 201,
+  "srcW": 241,
+  "srcH": 242
+ },
+ "stamp-progress": {
+  "w": 200,
+  "h": 201,
+  "srcW": 241,
+  "srcH": 242
+ },
+ "stamp-stable": {
+  "w": 200,
+  "h": 200,
+  "srcW": 242,
+  "srcH": 242
+ },
+ "stamp-fluctuation": {
+  "w": 200,
+  "h": 200,
+  "srcW": 242,
+  "srcH": 242
+ },
+ "stamp-peak": {
+  "w": 200,
+  "h": 201,
+  "srcW": 241,
+  "srcH": 242
+ },
+ "ms-first": {
+  "w": 160,
+  "h": 175,
+  "srcW": 209,
+  "srcH": 228
+ },
+ "ms-subject-high": {
+  "w": 160,
+  "h": 153,
+  "srcW": 225,
+  "srcH": 215
+ },
+ "ms-avg-high": {
+  "w": 160,
+  "h": 144,
+  "srcW": 263,
+  "srcH": 236
+ },
+ "ms-streak": {
+  "w": 160,
+  "h": 155,
+  "srcW": 247,
+  "srcH": 239
+ },
+ "ms-stable3": {
+  "w": 160,
+  "h": 153,
+  "srcW": 240,
+  "srcH": 229
+ },
+ "ms-rank-up": {
+  "w": 160,
+  "h": 129,
+  "srcW": 251,
+  "srcH": 202
+ },
+ "ms-semester": {
+  "w": 160,
+  "h": 180,
+  "srcW": 230,
+  "srcH": 259
+ },
+ "ms-year": {
+  "w": 160,
+  "h": 161,
+  "srcW": 240,
+  "srcH": 242
+ },
+ "subj-chinese": {
+  "w": 128,
+  "h": 130,
+  "srcW": 276,
+  "srcH": 280
+ },
+ "subj-english": {
+  "w": 128,
+  "h": 121,
+  "srcW": 302,
+  "srcH": 285
+ },
+ "subj-math": {
+  "w": 128,
+  "h": 153,
+  "srcW": 234,
+  "srcH": 280
+ },
+ "subj-science": {
+  "w": 128,
+  "h": 153,
+  "srcW": 232,
+  "srcH": 277
+ },
+ "subj-social": {
+  "w": 128,
+  "h": 172,
+  "srcW": 221,
+  "srcH": 297
+ },
+ "subj-other": {
+  "w": 128,
+  "h": 146,
+  "srcW": 252,
+  "srcH": 287
+ },
+ "head-growth": {
+  "w": 720,
+  "h": 427,
+  "srcW": 903,
+  "srcH": 536
+ },
+ "head-map": {
+  "w": 720,
+  "h": 229,
+  "srcW": 1267,
+  "srcH": 403
+ },
+ "head-history": {
+  "w": 720,
+  "h": 316,
+  "srcW": 842,
+  "srcH": 370
+ },
+ "head-exam": {
+  "w": 720,
+  "h": 380,
+  "srcW": 742,
+  "srcH": 392
+ },
+ "head-library": {
+  "w": 720,
+  "h": 334,
+  "srcW": 868,
+  "srcH": 403
+ },
+ "head-scores": {
+  "w": 720,
+  "h": 358,
+  "srcW": 803,
+  "srcH": 399
+ },
+ "head-ranks": {
+  "w": 720,
+  "h": 588,
+  "srcW": 622,
+  "srcH": 508
+ },
+ "head-students": {
+  "w": 720,
+  "h": 285,
+  "srcW": 850,
+  "srcH": 336
+ },
+ "head-materials": {
+  "w": 720,
+  "h": 436,
+  "srcW": 926,
+  "srcH": 561
+ },
+ "head-backup": {
+  "w": 720,
+  "h": 456,
+  "srcW": 910,
+  "srcH": 576
+ },
+ "head-admins": {
+  "w": 720,
+  "h": 466,
+  "srcW": 881,
+  "srcH": 570
+ },
+ "state-empty": {
+  "w": 320,
+  "h": 255,
+  "srcW": 709,
+  "srcH": 564
+ },
+ "state-error": {
+  "w": 320,
+  "h": 302,
+  "srcW": 489,
+  "srcH": 461
+ },
+ "state-loading": {
+  "w": 320,
+  "h": 303,
+  "srcW": 645,
+  "srcH": 610
+ },
+ "state-locked": {
+  "w": 320,
+  "h": 240,
+  "srcW": 586,
+  "srcH": 439
+ },
+ "state-shelf": {
+  "w": 320,
+  "h": 372,
+  "srcW": 531,
+  "srcH": 617
+ },
+ "login-key": {
+  "w": 480,
+  "h": 323,
+  "srcW": 863,
+  "srcH": 580
+ }
+}

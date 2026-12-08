@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>學習資料庫（模擬）</title>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="journal.css" />
+</head>
+<body class="journal-page">
+  <header class="topbar">
+    <a class="topbar__back" href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>首頁</a>
+    <p class="topbar__title"></p>
+    <a class="btn btn--small" href="#logout">登出</a>
+  </header>
+
+  <main class="notebook">
+    <div class="page-head">
+      <img class="page-head__art" src="../assets/journal/head-library.webp" alt="" />
+      <h1>學習資料庫</h1>
+      <p>講義、筆記與考卷，依科目收好</p>
+    </div>
+
+    <form class="search-note" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+      <label class="visually-hidden" for="q">搜尋標題</label>
+      <input id="q" type="search" placeholder="搜尋標題，例如：分數" />
+      <button type="submit">搜尋</button>
+    </form>
+
+    <ul class="spines" aria-label="科目">
+      <li><a class="spine spine--chinese" href="#"><img src="../assets/journal/subj-chinese.webp" alt="" /><span><b>國文</b><small>24 張</small></span></a></li>
+      <li><a class="spine spine--english" href="#"><img src="../assets/journal/subj-english.webp" alt="" /><span><b>英文</b><small>18 張</small></span></a></li>
+      <li><a class="spine spine--math" href="#"><img src="../assets/journal/subj-math.webp" alt="" /><span><b>數學</b><small>31 張</small></span></a></li>
+      <li><a class="spine spine--science" href="#"><img src="../assets/journal/subj-science.webp" alt="" /><span><b>自然</b><small>15 張</small></span></a></li>
+      <li><a class="spine spine--social" href="#"><img src="../assets/journal/subj-social.webp" alt="" /><span><b>社會</b><small>20 張</small></span></a></li>
+      <li><a class="spine spine--other" href="#"><img src="../assets/journal/subj-other.webp" alt="" /><span><b>其他</b><small>6 張</small></span></a></li>
+    </ul>
+
+    <section class="scrap" aria-labelledby="recentTitle">
+      <h2 id="recentTitle">最近新增</h2>
+      <div class="polaroids">
+        <a class="polaroid" href="#"><span class="polaroid__img"></span>分數的四則運算<small>數學・國一</small></a>
+        <a class="polaroid" href="#"><span class="polaroid__img"></span>第三課 生字整理<small>國文・國一</small></a>
+        <a class="polaroid" href="#"><span class="polaroid__img"></span>細胞的構造<small>自然・國一</small></a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dock" aria-label="快捷列">
+    <a href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>首頁</a>
+    <a href="growth.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/><path d="M15.5 8H19v3.5"/></svg>成長圖表</a>
+    <a href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z"/><path d="M9 4.5v13M15 6.5v13"/></svg>學年地圖</a>
+    <a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l3 3v14h-11Z"/><path d="M14.5 3.5v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>歷史紀錄</a>
+    <a href="library.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h9.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M5 18.5a2 2 0 0 1 2-2h10.5"/><path d="M9 7.5h5"/></svg>資料庫</a>
+  </nav>
+  <script src="mockup.js"></script>
+</body>
+</html>
