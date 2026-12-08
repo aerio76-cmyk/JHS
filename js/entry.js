@@ -1,9 +1,9 @@
-// entry.html 主要邏輯：登入狀態切換、段考成績（輸入／編輯）、校排名、學生與頭像、白名單（僅 super_admin）。
+// entry.html 主要邏輯：登入狀態切換、段考成績（輸入／編輯）、校排名、學生資料、白名單（僅 super_admin）。
 // 驗證與計算在 entryLogic.js；這裡只負責 DOM 與 Supabase。
 // 安全：資料庫字串（學生名、科目名、email、錯誤訊息）一律用 textContent 輸出，不用 innerHTML。
 // 權限真正的把關在 RLS 與 Storage 政策；前端隱藏按鈕只是介面。
 
-const ADMIN_VIEWS = { scores: '段考成績', ranks: '校排名', students: '學生與頭像', materials: '學習資料', backup: '資料備份', admins: '白名單' };
+const ADMIN_VIEWS = { scores: '段考成績', ranks: '校排名', students: '學生資料', materials: '學習資料', backup: '資料備份', admins: '白名單' };
 const STORAGE_LAST_BACKUP = 'jhs.lastBackupAt';
 const FALLBACK_ACCENT = '#F28B6D';
 
@@ -301,14 +301,9 @@ async function handleRankSubmit(e, msg) {
   }
 }
 
-/* ================= 學生與頭像 ================= */
-// 讀檔頭 → 解碼時把短邊縮到 512 → 置中裁正方形 → 重新編碼 webp（不支援時 jpeg）。實作在 imageLogic.js（與學習資料共用）
-const reencodeAvatar = (file) => processAvatarImage(file, AVATAR_OUTPUT_SIZE);
-
-// 從 avatar_url 取出 Storage 物件名稱（例如 e.webp）
-function objectNameFromUrl(url) {
-  return typeof url === 'string' ? url.split('?')[0].split('#')[0].split('/').pop() : null;
-}
+/* ================= 學生資料 ================= */
+// 插畫手帳風改版後前台不再顯示頭像，這裡只編輯英文名與主題色。
+// 資料庫的 avatar_preset / avatar_url 欄位與 Storage 的 avatars bucket 保留不動（不刪任何既有資料）。
 
 // 改名後同步更新段考選擇器裡的學生名稱
 function renameStudentOptions(student) {
@@ -319,40 +314,15 @@ function renameStudentOptions(student) {
 }
 
 function studentCard(student) {
-  // 編輯中的狀態：pending 是剛選好、還沒存的新圖；cleared 代表按了「恢復預設」；
   // colorTouched：只有家長真的點了色票才寫回主題色（避免把資料庫裡的色票外顏色洗成 null）
   const st = {
     color: isAllowedThemeColor(student.theme_color) ? student.theme_color.toUpperCase() : null,
     colorTouched: false,
-    preset: isAllowedAvatarPreset(student.avatar_preset) ? student.avatar_preset : 'cat',
-    pending: null,
-    cleared: false,
   };
   const card = h('section', { class: 'card student-card', 'aria-labelledby': `t-${student.id}` });
-
-  const ringImg = h('img', { alt: '' });
-  const chipImg = h('img', { alt: '' });
-  for (const img of [ringImg, chipImg]) {
-    img.addEventListener('error', () => {
-      const fallback = `assets/avatars/${st.preset}.svg`;
-      if (!img.src.endsWith(fallback)) img.src = fallback;
-    });
-  }
-  const chipName = h('span', { text: student.name });
   const title = h('h2', { id: `t-${student.id}`, text: student.name });
-  card.append(h('div', { class: 'student-card__head' },
-    h('div', { class: 'avatar-ring' }, ringImg),
-    h('div', {}, title, h('p', { class: 'hint', text: '前台切換鈕預覽：' }), h('span', { class: 'preview-chip' }, chipImg, chipName))));
-
-  const currentAvatarUrl = () => (st.cleared ? null : student.avatar_url);
-  let resetBtn;
-  const refresh = () => {
-    const src = st.pending ? st.pending.previewUrl : avatarSrc({ avatar_url: currentAvatarUrl(), avatar_preset: st.preset }, SUPABASE_ORIGIN);
-    ringImg.src = src;
-    chipImg.src = src;
-    card.style.setProperty('--card-accent', safeThemeColor(st.color ?? student.theme_color, FALLBACK_ACCENT));
-    resetBtn.disabled = !st.pending && !currentAvatarUrl();
-  };
+  card.append(h('div', { class: 'student-card__head' }, title));
+  const refresh = () => card.style.setProperty('--card-accent', safeThemeColor(st.color ?? student.theme_color, FALLBACK_ACCENT));
 
   // 英文名
   const nameMsgBox = h('div', {});
@@ -360,7 +330,6 @@ function studentCard(student) {
   const nameInput = h('input', { class: 'input', id: `n-${student.id}`, maxlength: '20', autocomplete: 'off', 'aria-describedby': `nh-${student.id} ${nameMsg.errorId}` });
   nameInput.value = student.name;
   nameInput.addEventListener('input', () => {
-    chipName.textContent = nameInput.value.trim() || '（未填）';
     nameInput.removeAttribute('aria-invalid');
     nameMsg.clear();
   });
@@ -378,65 +347,10 @@ function studentCard(student) {
     dot.style.setProperty('--sw', c.hex);
     swatches.append(h('label', { class: 'swatch', title: c.name }, input, dot));
   }
-  card.append(h('fieldset', { class: 'field' }, h('legend', { text: '主題色' }), swatches));
+  card.append(h('fieldset', { class: 'field' }, h('legend', { text: '主題色' }), swatches,
+    h('p', { class: 'hint', text: '用在前台書房的名牌與圖表顏色。' })));
 
-  // 預設頭像
-  const presets = h('div', { class: 'presets' });
-  for (const p of AVATAR_PRESET_OPTIONS) {
-    const input = h('input', { type: 'radio', name: `p-${student.id}`, value: p.id, 'aria-label': p.label });
-    input.checked = st.preset === p.id;
-    input.addEventListener('change', () => { st.preset = p.id; refresh(); });
-    presets.append(h('label', { class: 'preset' }, input, h('img', { src: `assets/avatars/${p.id}.svg`, alt: '' })));
-  }
-  card.append(h('fieldset', { class: 'field' }, h('legend', { text: '預設頭像' }), presets,
-    h('p', { class: 'hint', text: '有上傳照片時會優先顯示照片。' })));
-
-  // 上傳照片：可見的是真的 <button>，file input 隱藏，由按鈕觸發
-  const preview = h('div', { class: 'dropzone__preview', text: student.avatar_url ? '已上傳' : '尚未上傳' });
-  const file = h('input', { type: 'file', accept: AVATAR_ALLOWED_TYPES.join(','), hidden: '' });
-  const pickBtn = h('button', { type: 'button', class: 'btn', text: '選擇圖片' });
-  resetBtn = h('button', { type: 'button', class: 'btn', text: '恢復預設頭像' });
-  const upMsgBox = h('div', {});
-  const upMsg = messageArea(upMsgBox, `up-msg-${student.id}`);
-  pickBtn.addEventListener('click', () => file.click());
-  file.addEventListener('change', async () => {
-    const f = file.files[0];
-    file.value = '';
-    if (!f) return;
-    const check = validateAvatarFile(f);
-    if (!check.ok) return upMsg.error(check.error);
-    try {
-      const { canvas, blob } = await reencodeAvatar(f);
-      if (blob.size > AVATAR_BUCKET_MAX_BYTES) throw new Error('too large after encode');
-      if (st.pending) URL.revokeObjectURL(st.pending.previewUrl);
-      st.pending = { blob, previewUrl: URL.createObjectURL(blob) };
-      st.cleared = false;
-      preview.replaceChildren(canvas);
-      refresh();
-      upMsg.ok(`已裁成 ${canvas.width}×${canvas.height}（${Math.max(1, Math.round(blob.size / 1024))} KB），按「儲存」後才會上傳。`);
-    } catch (error) {
-      // 檔案無法解碼或太大是使用者端的正常情況，只提示不記錯誤
-      upMsg.error(error?.userMessage || `「${f.name}」無法讀取成圖片，請換一張。`);
-    }
-  });
-  resetBtn.addEventListener('click', () => {
-    if (st.pending) URL.revokeObjectURL(st.pending.previewUrl);
-    st.pending = null;
-    st.cleared = true;
-    preview.replaceChildren('尚未上傳');
-    refresh();
-    pickBtn.focus();
-    upMsg.ok('已改回預設頭像，按「儲存」後會刪除上傳的照片。');
-  });
-  card.append(h('fieldset', { class: 'field' },
-    h('legend', { text: '上傳照片' }),
-    h('div', { class: 'dropzone' }, preview,
-      h('div', {},
-        h('p', { style: 'margin:0 0 8px', text: 'JPG、PNG 或 WebP，10 MB 以內。會自動裁成正方形並縮成 512 px。' }),
-        h('div', { class: 'actions' }, pickBtn, resetBtn), file)),
-    upMsgBox));
-
-  // 儲存
+  // 儲存（只送英文名與主題色，不碰頭像欄位）
   const saveBtn = h('button', { type: 'button', class: 'btn btn--primary', text: `儲存 ${student.name} 的設定` });
   const saveMsgBox = h('div', {});
   const saveMsg = messageArea(saveMsgBox, `save-msg-${student.id}`);
@@ -445,48 +359,14 @@ function studentCard(student) {
     if (!name.ok) return markInvalid(nameInput, nameMsg, name.error);
     if (st.colorTouched && !isAllowedThemeColor(st.color)) return saveMsg.error('請從色票選一個主題色。');
 
-    const sent = { pending: st.pending, cleared: st.cleared }; // 記下這次送出的內容
-    const oldName = objectNameFromUrl(student.avatar_url);
-    const store = sbClient.storage.from('avatars');
-    let uploadedPath = null;
-    card.inert = true; // 儲存期間鎖住整張卡片，避免中途換圖被吃掉
+    card.inert = true;
     setBusy(saveBtn, true, '儲存中…');
     try {
-      const update = { name: name.value, avatar_preset: st.preset };
+      const update = { name: name.value };
       if (st.colorTouched) update.theme_color = st.color;
-
-      if (sent.pending) {
-        // 先確認網址會被前台與資料庫接受，再上傳（避免傳完才被 CHECK 擋、留下孤兒檔）
-        const path = avatarObjectPath(student.id, sent.pending.blob.type);
-        const url = versionedAvatarUrl(store.getPublicUrl(path).data.publicUrl, Date.now());
-        if (!isSafeAvatarUrl(url, SUPABASE_ORIGIN)) throw new Error('頭像網址不是本專案的 Storage，已取消上傳');
-        const { error: upError } = await store.upload(path, sent.pending.blob, { upsert: true, contentType: sent.pending.blob.type, cacheControl: '3600' });
-        if (upError) throw upError;
-        uploadedPath = path;
-        update.avatar_url = url;
-      } else if (sent.cleared) {
-        update.avatar_url = null;
-      }
-
-      // 資料列成功更新之後，才清掉不再使用的舊檔
-      const { data: saved, error } = await sbClient.from('students').update(update).eq('id', student.id).select().single();
+      const { data: saved, error } = await sbClient.from('students').update(update).eq('id', student.id).select('id, name, theme_color, enrolled_year').single();
       if (error) throw error;
-      const stale = sent.pending
-        ? avatarObjectPaths(student.id).filter((p) => p !== uploadedPath)
-        : sent.cleared ? avatarObjectPaths(student.id) : [];
-      if (stale.length) {
-        const { error: rmError } = await store.remove(stale);
-        if (rmError) console.warn('舊頭像檔案沒有清掉（資料已更新，不影響顯示）', rmError);
-      }
-
       Object.assign(student, saved);
-      if (st.pending === sent.pending) {
-        if (st.pending) URL.revokeObjectURL(st.pending.previewUrl);
-        st.pending = null;
-        preview.replaceChildren(student.avatar_url ? '已上傳' : '尚未上傳');
-        upMsg.clear();
-      }
-      if (st.cleared === sent.cleared) st.cleared = false;
       st.colorTouched = false;
       title.textContent = student.name;
       saveBtn.dataset.label = `儲存 ${student.name} 的設定`;
@@ -496,8 +376,6 @@ function studentCard(student) {
       saveMsg.ok(`已儲存 ${student.name} 的設定，前台重新整理就會看到。`);
     } catch (error) {
       console.error(error);
-      // 新檔已上傳但資料沒更新：如果它不是資料庫原本指向的那個檔，就刪掉，不留孤兒檔
-      if (uploadedPath && uploadedPath !== oldName) await store.remove([uploadedPath]);
       saveMsg.error(describeError(error, '儲存'));
     } finally {
       card.inert = false;
@@ -699,14 +577,6 @@ function showLoadError(loadMsg, text) {
   document.querySelector('a.brand').setAttribute('href', 'index.html');
 }
 
-const SUPABASE_ORIGIN = (() => {
-  try {
-    return new URL(window.APP_CONFIG.SUPABASE_URL).origin;
-  } catch {
-    return null;
-  }
-})();
-
 async function init() {
   const loadMsg = document.getElementById('loadMsg');
   const loginError = document.getElementById('loginError');
@@ -754,7 +624,7 @@ async function init() {
   if (status.role === 'none') return showPanel('noAccessPanel');
 
   const [studentsRes, subjectsRes] = await Promise.all([
-    sbClient.from('students').select('id, name, theme_color, avatar_preset, avatar_url, enrolled_year').order('enrolled_year'),
+    sbClient.from('students').select('id, name, theme_color, enrolled_year').order('enrolled_year'),
     sbClient.from('subjects').select('code, display_name, sort_order').order('sort_order'),
   ]);
   if (studentsRes.error || subjectsRes.error) {

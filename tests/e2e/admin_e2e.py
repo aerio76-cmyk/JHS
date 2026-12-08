@@ -221,14 +221,16 @@ with sync_playwright() as p:
     pg.wait_for_function("!window.__fake.db.material_folders.some(f => f.name === '理化')")
     ok('刪除資料夾：子資料夾、4 筆圖片、8 個檔案都刪掉，回到上一層', pg.evaluate('window.__fake.db.materials.length') == nmat - 4 and pg.evaluate('window.__fake.files.materials.size') == nf - 8 and pg.locator('#matFolderTitle').inner_text() == '自然')
 
-    # 頭像也改用共用處理
+    # 學生資料：只剩英文名與主題色，儲存不碰頭像欄位
     pg.goto(BASE + '#/students'); pg.wait_for_selector('.student-card')
-    pg.locator('.student-card').first.locator('input[type=file]').set_input_files([{'name': 'big.png', 'mimeType': 'image/png', 'buffer': base64.b64decode(imgs['wide'])}])
-    pg.wait_for_function("[...document.querySelectorAll('.msg--ok')].some(e => e.textContent.includes('已裁成'))", timeout=20000)
-    ok('頭像：4000×3000 裁成 512×512（共用的圖片處理）', any('512×512' in t for t in pg.locator('.msg--ok').all_inner_texts()))
-    pg.locator('.student-card').first.locator('input[type=file]').set_input_files([{'name': '動畫.gif', 'mimeType': 'image/gif', 'buffer': b'GIF89a' + bytes(10)}])
-    pg.wait_for_function("[...document.querySelectorAll('.msg--error')].some(e => e.textContent.includes('不是 JPG'))")
-    ok('頭像：GIF 被拒並說明原因', True)
+    card = pg.locator('.student-card').first
+    ok('學生資料：沒有頭像上傳與預設頭像選項', card.locator('input[type=file]').count() == 0 and card.locator('.presets').count() == 0 and pg.locator('#studentsTitle').inner_text() == '學生資料')
+    before = pg.evaluate("JSON.stringify(window.__fake.db.students.map(s => [s.avatar_preset ?? null, s.avatar_url ?? null]))")
+    card.locator('.swatch').nth(1).click()
+    card.locator('button.btn--primary').click()
+    pg.wait_for_function("[...document.querySelectorAll('.msg--ok')].some(e => e.textContent.includes('已儲存'))")
+    after = pg.evaluate("JSON.stringify(window.__fake.db.students.map(s => [s.avatar_preset ?? null, s.avatar_url ?? null]))")
+    ok('學生資料：儲存主題色後頭像欄位原封不動', before == after, after)
 
     unexpected = [e for e in errs if 'row-level security policy for table "materials"' not in e and 'Failed to fetch' not in e]
     ok('除了故意注入的兩個失敗，沒有其他 JS／CSP 錯誤', not unexpected and len(errs) == 2, ' | '.join(errs[:3]))

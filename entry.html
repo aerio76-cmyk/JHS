@@ -64,7 +64,7 @@
       <nav class="admin-nav" aria-label="管理項目">
         <a href="#/scores" data-route="scores">段考成績</a>
         <a href="#/ranks" data-route="ranks">校排名</a>
-        <a href="#/students" data-route="students">學生與頭像</a>
+        <a href="#/students" data-route="students">學生資料</a>
         <a href="#/materials" data-route="materials">學習資料</a>
         <a href="#/backup" data-route="backup">資料備份</a>
         <a href="#/admins" data-route="admins" hidden>白名單</a>
@@ -121,11 +121,11 @@
           </form>
         </section>
 
-        <!-- 學生與頭像 -->
+        <!-- 學生資料 -->
         <section class="view stack" data-view="students" aria-labelledby="studentsTitle" hidden>
-          <h1 class="section-title" id="studentsTitle">學生與頭像</h1>
+          <h1 class="section-title" id="studentsTitle">學生資料</h1>
           <div class="cols cols--even" id="studentCards"></div>
-          <p class="hint">前台只會顯示英文名、頭像與成績；請不要填入真實姓名、學校或班級。</p>
+          <p class="hint">前台只會顯示英文名與成績；請不要填入真實姓名、學校或班級。</p>
         </section>
 
         <!-- 學習資料 -->
@@ -277,7 +277,7 @@
               <button class="btn" type="button" data-export="scores">成績（CSV）</button>
               <button class="btn" type="button" data-export="rankings">校排名（CSV）</button>
             </div>
-            <p class="hint">「完整備份」可以用來還原；CSV 可以直接用 Excel 開啟查看。頭像照片不在備份裡：還原到原本的資料庫時頭像維持原狀，還原到新的資料庫時會顯示預設頭像。</p>
+            <p class="hint">「完整備份」可以用來還原；CSV 可以直接用 Excel 開啟查看。舊的頭像照片不在備份裡（前台已不再顯示頭像，不影響還原）。</p>
             <p class="hint">檔案含學生英文名與成績，請存在私人的位置，不要上傳到公開的地方。下載時請不要同時在其他裝置輸入成績。</p>
             <div class="msg-area" data-msg="backup"></div>
           </div>
