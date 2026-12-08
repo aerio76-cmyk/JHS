@@ -46,6 +46,7 @@
 
     <!-- 觀看登入（帳號＋密碼；網站不提供註冊與重設密碼） -->
     <section class="card login-card" data-view="login" aria-labelledby="loginTitle" hidden>
+      <img class="login-art" src="assets/journal/state-locked.webp" alt="" width="320" height="240" decoding="async" />
       <h1 id="loginTitle">觀看登入</h1>
       <p>請用家長給你的觀看帳號登入。這個帳號只能看資料，不能修改。</p>
       <form id="loginForm" novalidate>
@@ -69,6 +70,7 @@
 
     <!-- 已登入但不是觀看帳號 -->
     <section class="card login-card" data-view="noaccess" aria-labelledby="noAccessTitle" hidden>
+      <img class="login-art" src="assets/journal/state-locked.webp" alt="" width="320" height="240" decoding="async" />
       <h1 id="noAccessTitle">這個帳號不能看學習資料</h1>
       <p>請登出後，改用家長給你的觀看帳號登入。</p>
       <button class="btn btn--primary" type="button" id="noAccessLogout">登出，改用觀看帳號</button>
@@ -77,7 +79,11 @@
 
     <!-- 首頁：搜尋＋六大分類＋最近新增 -->
     <div class="stack" data-view="home" hidden>
-      <h1 class="visually-hidden" tabindex="-1">學習資料庫首頁</h1>
+      <div class="page-head">
+        <img class="page-head__art" src="assets/journal/head-library.webp" alt="" width="480" height="223" decoding="async" />
+        <h1 tabindex="-1">學習資料庫</h1>
+        <p>講義、筆記與考卷，依科目收好</p>
+      </div>
       <form class="search" role="search" data-search>
         <label class="visually-hidden" for="q1">搜尋圖片標題</label>
         <img src="assets/search.svg" alt="" width="20" height="20" />
@@ -101,6 +107,7 @@
       <ul class="subfolders" id="subfolders" aria-label="子資料夾"></ul>
       <ul class="thumb-grid" id="thumbs"></ul>
       <div class="empty" id="folderEmpty" hidden>
+        <img class="empty__art" src="assets/journal/state-shelf.webp" alt="" width="320" height="372" decoding="async" />
         <p><strong>這個資料夾還沒有圖片</strong></p>
         <p>家長放進來之後就會出現在這裡。</p>
       </div>

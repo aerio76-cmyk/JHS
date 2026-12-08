@@ -38,28 +38,6 @@ const el = (tag, attrs = {}, ...children) => {
   return node;
 };
 
-const ICONS = {
-  foot: '<path d="M8 15c-2 0-3-2-2.5-4.5S8 6 9.5 7s1 4 .5 5.5S10 15 8 15Z"/><path d="M15.5 19c-2 0-2.6-2-2-4s2.6-4 4-3 .8 3.5.3 5S17.5 19 15.5 19Z"/>',
-  flag: '<path d="M6 21V4"/><path d="M6 4c3-1.5 5 1.5 8 0s4-1 4-1v8s-1-.5-4 1-5-1.5-8 0"/>',
-  arrow: '<path d="M4 17c4-1 7-5 9-10"/><path d="M9 6.5 13.2 6l1.3 4"/><path d="M15 18c1.5-.5 3-1.6 4-3"/>',
-  leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z"/><path d="M5 19 13 11"/>',
-  star: '<path d="M12 3.5l2.4 5.2 5.6.6-4.2 3.8 1.2 5.5L12 15.9 7 18.6l1.2-5.5L4 9.3l5.6-.6Z"/>',
-  book: '<path d="M4 5.5C7 4 9.5 4.5 12 6.5c2.5-2 5-2.5 8-1V18c-3-1.5-5.5-1-8 1-2.5-2-5-2.5-8-1Z"/><path d="M12 6.5V19"/>',
-};
-const MILESTONE_ICON = {
-  first: 'foot', semester: 'flag', year: 'flag', rising: 'arrow', 'rank-up': 'arrow',
-  steady: 'leaf', 'avg-best': 'star', 'subject-best': 'star',
-};
-
-const icon = (name) => {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) {
-    s.setAttribute(k, v);
-  }
-  s.innerHTML = ICONS[name] || ICONS.star; // 固定常數，非使用者資料
-  return s;
-};
-
 function storageGet(key, fallback) {
   try {
     const v = localStorage.getItem(key);
@@ -79,7 +57,8 @@ function storageSet(key, value) {
 
 function emptyBlock(title, body) {
   const box = el('div', { class: 'empty' });
-  box.append(icon('book'), el('strong', { text: title }), el('span', { text: body }));
+  box.append(el('img', { class: 'empty__art', src: 'assets/journal/state-empty.webp', alt: '', width: '320', height: '255' }),
+    el('strong', { text: title }), el('span', { text: body }));
   return box;
 }
 
@@ -295,6 +274,7 @@ function renderJournal(d) {
       insufficient_data: `已經記錄 ${sittings.length} 次段考，累積滿 4 次後會開始跟自己的歷史比較。`,
     }[category];
     vc.append(el('div', { class: 'verdict' },
+      el('img', { class: 'verdict__stamp', src: stampSrc(category), alt: '' }),
       el('div', { class: 'verdict__head' },
         el('p', { class: 'verdict__title', text: CATEGORY_LABEL[category] }),
         el('span', { class: `tag tag--${category}`, text: slotLongLabel(latest) })),
@@ -337,9 +317,7 @@ function renderJournal(d) {
 function milestoneList(items) {
   const ul = el('ul', { class: 'milestones' });
   for (const m of items) {
-    const ic = el('span', { class: 'milestone__icon' });
-    ic.append(icon(MILESTONE_ICON[m.id] || 'leaf'));
-    ul.append(el('li', { class: 'milestone' }, ic,
+    ul.append(el('li', { class: 'milestone' }, el('img', { class: 'milestone__sticker', src: stickerSrc(m.id), alt: '' }),
       el('div', {},
         el('p', { class: 'milestone__title', text: m.title }),
         el('p', { class: 'milestone__meta', text: `${slotLongLabel(m.at)}・${m.detail}` }))));
@@ -687,6 +665,7 @@ function renderExam(d, key, back = examBackTarget(null)) {
     : el('span', { class: 'btn', 'aria-disabled': 'true' },
       el('span', { 'aria-hidden': 'true', text }), el('span', { class: 'visually-hidden', text: `${text}（沒有了）` })));
   body.append(el('div', { class: 'exam-head' },
+    el('img', { class: 'page-head__art', src: 'assets/journal/head-exam.webp', alt: '', width: '480', height: '253', decoding: 'async' }),
     el('h1', { id: 'examTitle', text: slotLongLabel(s) }),
     el('div', { class: 'pager' }, pageLink(prev, '← 上一次'), pageLink(next, '下一次 →'))));
 
@@ -700,6 +679,7 @@ function renderExam(d, key, back = examBackTarget(null)) {
     el('p', { class: 'tile__label', text: label }), el('p', { class: 'tile__value', text: value }), el('p', { class: 'tile__note', text: note })));
   t('本次平均', formatScore(s.average), diffText(s.average, prev?.average));
   t('判定', CATEGORY_LABEL[category], '跟自己過去比');
+  tilesBox.lastChild.prepend(el('img', { class: 'tile__stamp', src: stampSrc(category), alt: '' }));
   const rank = rankings.find((r) => sittingKey(r) === key);
   t('校排名', rank ? `第 ${rank.rank} 名` : '—', rank ? `共 ${rank.total_students} 人・${rankDeltaText(rankChange(rankings, s))}` : '這次沒有排名');
   t('登錄科目', `${s.subjectCount} / ${state.subjects.length}`, s.subjectCount < state.subjects.length ? '有科目未登錄' : '各科齊全');
@@ -831,7 +811,8 @@ function renderView() {
 
   const r = route();
   document.body.classList.toggle('is-room', r.name === 'home');
-  document.getElementById('topbarTitle').textContent = VIEW_TITLE[r.name];
+  const viewEl = document.querySelector(`.view[data-view="${r.name}"]`);
+  document.getElementById('topbarTitle').textContent = viewEl?.querySelector(':scope > .page-head') ? '' : VIEW_TITLE[r.name];
   if (r.name !== 'exam') rememberExamFrom(r.name);
   const back = examBackTarget(examFrom());
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.dataset.view !== r.name));

@@ -99,7 +99,11 @@
 
     <!-- 成長圖表 -->
     <section class="view" data-view="growth" aria-labelledby="growthTitle" hidden>
-      <h1 class="visually-hidden" id="growthTitle">成長圖表</h1>
+      <div class="page-head">
+        <img class="page-head__art" src="assets/journal/head-growth.webp" alt="" width="480" height="285" decoding="async" />
+        <h1 id="growthTitle">成長圖表</h1>
+        <p>只跟自己比，看看一路走來的樣子</p>
+      </div>
       <div class="cols">
         <div class="stack">
           <div class="card" id="avgCard">
@@ -128,11 +132,15 @@
     </section>
 
     <!-- 學年地圖 -->
-    <section class="view" data-view="map" aria-labelledby="mapTitle" hidden>
-      <h1 class="visually-hidden">學年地圖</h1>
+    <section class="view" data-view="map" aria-labelledby="mapHead" hidden>
+      <div class="page-head">
+        <img class="page-head__art" src="assets/journal/head-map.webp" alt="" width="480" height="153" decoding="async" />
+        <h1 id="mapHead">學年地圖</h1>
+        <p>三年、18 次段考走過的小路</p>
+      </div>
       <div class="yearmap-layout">
         <div class="card">
-          <h2 id="mapTitle">學年地圖 <small>三年 18 次段考，點格子看那次的回顧</small></h2>
+          <h2 id="mapTitle">18 個郵戳格 <small>點格子看那次的回顧</small></h2>
           <div id="yearMap"></div>
         </div>
         <div class="card" id="mapAside"></div>
@@ -140,8 +148,12 @@
     </section>
 
     <!-- 歷史紀錄 -->
-    <section class="view" data-view="history" aria-labelledby="historyTitle" hidden>
-      <h1 class="visually-hidden">歷史紀錄</h1>
+    <section class="view" data-view="history" aria-labelledby="historyHead" hidden>
+      <div class="page-head">
+        <img class="page-head__art" src="assets/journal/head-history.webp" alt="" width="480" height="211" decoding="async" />
+        <h1 id="historyHead">歷史紀錄</h1>
+        <p>每一次段考都記在這本帳裡</p>
+      </div>
       <div class="card">
         <h2 id="historyTitle">段考成績紀錄</h2>
         <div id="historyBody"></div>

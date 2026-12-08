@@ -89,10 +89,10 @@ function nextSort(siblings) {
   return siblings.reduce((m, s) => Math.max(m, Number(s.sort) || 0), 0) + 1;
 }
 
-// 頂層分類的圖示路徑（風格 B）
+// 頂層分類的圖示路徑（插畫手帳風的水彩科目圖示，取代 v2.5 的風格 B）
 function categoryIcon(systemKey) {
   const keys = ['chinese', 'english', 'math', 'science', 'social', 'other'];
-  return keys.includes(systemKey) ? `assets/materials-icons/${systemKey}.svg` : null;
+  return keys.includes(systemKey) ? `assets/journal/subj-${systemKey}.webp` : null;
 }
 
 /* ---------------- 檔名 ---------------- */

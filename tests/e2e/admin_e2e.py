@@ -62,7 +62,7 @@ with sync_playwright() as p:
     ok('學習資料頁載入、資料夾樹有 12 個資料夾', pg.locator('#matTree .tree__link').count() == 12, str(pg.locator('#matTree .tree__link').count()))
     ok('導覽列有「學習資料」且為目前頁', pg.locator('.admin-nav a[data-route="materials"][aria-current="page"]').count() == 1)
     ok('預設選第一個分類（國文），固定分類不能改名或刪除', pg.locator('#matFolderTitle').inner_text() == '國文' and pg.locator('#matRenameFolderBtn').is_hidden() and pg.locator('#matDeleteFolderBtn').is_hidden())
-    ok('分類圖示是風格 B 的 SVG', 'materials-icons/chinese.svg' in (pg.locator('#matFolderIcon img').get_attribute('src') or ''))
+    ok('分類圖示是水彩科目圖示', 'journal/subj-chinese.webp' in (pg.locator('#matFolderIcon img').get_attribute('src') or ''))
     pg.screenshot(path=str(OUT / 'p2-01-materials_1280.png'), full_page=True)
 
     # 切到「理化」

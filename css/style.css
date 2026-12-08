@@ -984,3 +984,52 @@ body[data-time='night'] { --ceil: linear-gradient(90deg, #a9998e 8%, #a5958a 25%
 .admin-nav a[aria-current='page'] { background: var(--cover); color: #fff; border-color: var(--cover); }
 @media (min-width: 900px) { .admin-nav a { border-radius: 10px 0 0 10px; } }
 body.is-room .dock { width: calc(var(--rw) - 20px); }  /* 書房時與房間同寬 */
+
+/* =====================================================================
+   插畫手帳風・第 3 批：頁首插圖、印章與貼紙、狀態插圖、科目圖示
+   ===================================================================== */
+/* 頁首：插圖在右上，標題在左下，說明文字在插圖下方整行 */
+.page-head { position: relative; margin: 0 0 14px; padding: 66px 0 2px; }
+.page-head__art {
+  position: absolute; right: -6px; top: 0; width: 54%; max-width: 320px; height: auto; max-height: 106px;
+  object-fit: contain; object-position: right top; pointer-events: none;
+}
+.page-head h1 { position: relative; margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
+.page-head p { position: relative; margin: 8px 0 0; color: var(--ink-soft); font-size: .92rem; line-height: 1.45; }
+@media (min-width: 900px) {
+  .page-head { padding: 34px 0 4px; min-height: 128px; }
+  .page-head__art { width: 40%; max-height: 150px; }
+}
+/* 家長端：插圖小一點，表單區不放裝飾 */
+.page-head--admin { margin-bottom: 4px; padding-top: 46px; }
+.page-head--admin .page-head__art { width: 44%; max-width: 240px; max-height: 84px; }
+@media (min-width: 900px) { .page-head--admin { min-height: 96px; padding-top: 40px; } .page-head--admin .page-head__art { max-height: 104px; } }
+.title-row.page-head--admin { padding-top: 86px; }
+@media (min-width: 900px) { .title-row.page-head--admin { padding-top: 40px; padding-right: 46%; } }
+/* 段考回顧：插圖在標題右上 */
+.exam-head { position: relative; padding-top: 70px; }
+.exam-head .page-head__art { width: 50%; max-height: 96px; }
+@media (min-width: 900px) { .exam-head { padding-top: 34px; padding-right: 42%; min-height: 128px; } .exam-head .page-head__art { width: 38%; max-height: 140px; } }
+
+/* 狀態插圖 */
+.empty__art { display: block; width: 136px; height: auto; margin: 0 auto 6px; }
+.empty { border-style: dashed; }
+.login-art { display: block; width: 150px; height: auto; margin: -4px auto 0; }
+.load-msg:not(:empty)::before {
+  content: ''; display: block; width: 116px; aspect-ratio: 320 / 303; margin: 0 auto 8px;
+  background: url("../assets/journal/state-loading.webp") center / contain no-repeat;
+  animation: pencil-wiggle 1.4s ease-in-out infinite alternate;
+}
+.load-msg--error:not(:empty)::before { background-image: url("../assets/journal/state-error.webp"); aspect-ratio: 320 / 302; animation: none; }
+@keyframes pencil-wiggle { from { transform: translateX(-6px) rotate(-3deg); } to { transform: translateX(6px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .load-msg::before { animation: none !important; } }
+
+/* 印章與貼紙 */
+.verdict { position: relative; padding-right: 86px; min-height: 76px; }
+.verdict__stamp { position: absolute; right: -4px; top: -10px; width: 82px; height: auto; transform: rotate(-8deg); }
+.tile__stamp { float: right; width: 46px; height: auto; margin: -6px -8px 0 4px; transform: rotate(8deg); }
+.milestone { grid-template-columns: 52px 1fr; }
+.milestone__sticker { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 1px 2px rgb(70 50 20 / .18)); }
+
+/* 科目圖示（水彩，非正方形） */
+img[src*="assets/journal/subj-"] { object-fit: contain; }
