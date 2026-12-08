@@ -776,3 +776,211 @@ main::before {
 
 /* 家長端分數、名次：數字置中（使用者看模擬後的要求） */
 #subjectInputs .input, #rankValue, #rankTotal { text-align: center; font-family: var(--font-hand); font-size: 1.15rem; }
+
+/* =====================================================================
+   插畫手帳風・第 2 批：書房首頁、內頁頁首、底部快捷列、家長端索引標籤
+   ===================================================================== */
+:root {
+  --sat: env(safe-area-inset-top);      /* 加到 iPhone 主畫面全螢幕時的狀態列 */
+  --sab: env(safe-area-inset-bottom);   /* 底部橫條 */
+  --rw: min(100vw, 430px);              /* 書房寬 */
+  --dock-h: 60px;
+  --dock-gap: 10px;
+  --dock-space: calc(var(--dock-h) + var(--dock-gap) + 12px + var(--sab));
+}
+.site-header { padding-top: var(--sat); }
+
+/* ---------- 內頁頁首：回首頁＋頁名＋學生膠囊 ---------- */
+.topbar { display: flex; align-items: center; gap: 8px; max-width: 1120px; margin: 0 auto; padding: 8px 12px; }
+.topbar__back {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; padding: 0 10px 0 4px;
+  border-radius: 999px; text-decoration: none; color: var(--ink); font: 1rem/1 var(--font-hand);
+}
+.topbar__back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.topbar__title { flex: 1; min-width: 0; margin: 0; font: 1.15rem/1.2 var(--font-hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kid-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 5px; cursor: pointer;
+  border-radius: 999px; background: var(--surface); border: 1.5px solid #E2D3B8;
+  font: .95rem/1 var(--font-hand); color: var(--accent-ink);
+}
+.kid-chip:disabled { cursor: default; }
+.kid-chip:disabled .kid-chip__swap { display: none; }
+.kid-chip__swap { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kid-chip .face { width: 32px; height: 32px; border: 2px solid var(--accent); }
+
+/* 人物頭像：從揮手姿勢的圖放大裁出頭部 */
+.face { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background: var(--accent-soft); }
+.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.75); transform-origin: 56% 14%; }
+.avatar-ring.face { padding: 0; }
+.avatar-ring.face img { border-radius: 0; }
+
+/* ---------- 底部快捷列（成長記錄本、學習資料庫） ---------- */
+body:has(.dock) { padding-bottom: var(--dock-space); }
+.dock {
+  position: fixed; z-index: 20; left: 50%; bottom: calc(var(--dock-gap) + var(--sab)); transform: translateX(-50%);
+  width: min(calc(100vw - 20px), 520px); height: var(--dock-h);
+  display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent); border: 1.5px solid #E2D3B8;
+  box-shadow: 0 4px 14px rgb(60 40 20 / .16);
+}
+.dock a {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 44px; text-decoration: none; color: var(--ink-soft); font: .75rem/1.2 var(--font-hand); white-space: nowrap;
+}
+.dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dock a[aria-current='page'] { color: var(--ink); font-weight: 700; }
+.dock a[aria-current]::after { content: ''; position: absolute; bottom: 6px; width: 26px; height: 4px; border-radius: 3px; background: var(--tape); }
+/* 段考回顧時標示「從哪一頁來」：虛線，看得出來但不會誤認成還在那一頁 */
+.dock a[aria-current='true'] { color: var(--ink); }
+.dock a[aria-current='true']::after { background: none; border-bottom: 2px dashed var(--tape); height: 0; }
+
+/* ---------- 首頁：水彩書房 ---------- */
+body.is-room { padding-bottom: 0; background: #EFE3CF; overflow-x: hidden; }
+body.is-room .site-header, body.is-room .site-footer { display: none; }
+body.is-room main { width: auto; max-width: none; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+body.is-room main::before { content: none; }
+
+/* 天花板色：房間圖最上緣分 6 段取色（白天／傍晚／夜晚） */
+body { --ceil: linear-gradient(90deg, #eee8d6 8%, #eee8d6 25%, #efe9d7 42%, #f2ecda 58%, #f1e9d8 75%, #f3ebda 92%); }
+body[data-time='evening'] { --ceil: linear-gradient(90deg, #c4a386 8%, #ccab8e 25%, #dac6a8 42%, #e4d0b2 58%, #e6cfb1 75%, #e4cdaf 92%); }
+body[data-time='night'] { --ceil: linear-gradient(90deg, #a9998e 8%, #a5958a 25%, #a59991 42%, #a49890 58%, #8e919c 75%, #90939e 92%); }
+
+/* 房間圖 756×1500：上方 1311 是原房間，下方 189 是延伸地板。W＝房間寬、H＝可視高、RH＝W×1311/756。
+   H > RH：房間上抬 clamp(0, H−RH, 0.231W) 露出延伸地板，上方剩下的補天花板色。
+   H ≤ RH：不上抬，房間 1311 的底部貼齊畫面底部，裁掉天花板最多 0.24W；再矮才捲動。快捷列浮在孩子下方的地板上。 */
+.room-wrap {
+  --room-h: calc(var(--rw) * 1311 / 756);
+  --lift: clamp(0px, calc(100svh - var(--room-h)), calc(var(--rw) * 0.231));
+  position: relative; width: var(--rw); height: max(100svh, calc(var(--room-h) - var(--rw) * 0.24));
+  margin: 0 auto; overflow: hidden; background: var(--ceil);
+}
+/* .room 的框＝原房間 1311 的範圍：點擊區與人物都用它的 %；延伸地板從框下緣溢出 */
+.room { position: relative; width: 100%; aspect-ratio: 756 / 1311; margin-top: max(calc(100svh - var(--room-h) - var(--lift)), calc(var(--rw) * -0.24)); }
+.room__bg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% * 1500 / 1311); display: block; }
+.room__bg--evening, .room__bg--night { opacity: 0; transition: opacity .6s; }
+[data-time='evening'] .room__bg--evening, [data-time='night'] .room__bg--night { opacity: 1; }
+.room::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 28px; z-index: 1; pointer-events: none;
+  background: var(--ceil); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent);
+}
+
+/* 人物與小狗：純裝飾圖層（點擊區另外放） */
+.sprite { position: absolute; display: block; height: auto; pointer-events: none; transition: opacity .35s, filter .35s; }
+.sprite--girl-wave { width: 27%;    left: 15.5%;   bottom: 18.5%; }
+.sprite--girl-read { width: 25.62%; left: 16.19%;  bottom: 18.5%; }
+.sprite--boy-wave  { width: 27%;    left: 58.5%;   bottom: 18.5%; }
+.sprite--boy-read  { width: 25.57%; left: 59.215%; bottom: 18.5%; }
+.sprite--puppy     { width: 20%;    left: 40.5%;   bottom: 20%; }
+/* 目前選到的人抬頭揮手；另一位低頭看書、彩度低一點 */
+.sprite--girl-wave, .sprite--boy-wave { opacity: 0; }
+[data-active='girl'] .sprite--girl-wave, [data-active='boy'] .sprite--boy-wave { opacity: 1; }
+[data-active='girl'] .sprite--girl-read, [data-active='boy'] .sprite--boy-read { opacity: 0; }
+.no-girl .sprite--girl-wave, .no-girl .sprite--girl-read, .no-boy .sprite--boy-wave, .no-boy .sprite--boy-read { display: none; }
+.sprite--girl-read, .sprite--boy-read { filter: saturate(.8) brightness(1.02); }
+[data-time='evening'] .sprite { filter: brightness(.93) sepia(.18) saturate(1.05); }
+[data-time='night'] .sprite { filter: brightness(.78) saturate(.85) sepia(.12) hue-rotate(-8deg); }
+[data-time='night'] .sprite--girl-read, [data-time='night'] .sprite--boy-read { filter: brightness(.68) saturate(.7) sepia(.12); }
+.glow {
+  position: absolute; width: 30%; height: 5%; bottom: 16.5%; left: 14%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 45%, #fff6), transparent); transition: left .35s, opacity .35s;
+}
+[data-active='girl'] .glow, [data-active='boy'] .glow { opacity: 1; }
+[data-active='boy'] .glow { left: 57%; }
+[data-time='night'] .glow { background: radial-gradient(closest-side, rgb(255 214 140 / .55), transparent); }
+
+.nametag {
+  position: absolute; bottom: 14.6%; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 0 10px; border-radius: 999px; font: .8125rem/22px var(--font-hand); letter-spacing: .02em;
+  background: #FFFAF0E6; color: var(--ink-soft); border: 1.5px solid #D9C9AD;
+}
+.nametag--girl { left: 29%; }
+.nametag--boy { left: 72%; }
+[data-active='girl'] .nametag--girl, [data-active='boy'] .nametag--boy {
+  background: var(--kid-color, var(--accent)); color: #fff; border-color: transparent; font-weight: 700;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .25); /* 主題色偏淺時名字仍讀得到 */
+}
+
+/* 掛框：最新段考；軟木板：最近 3 張里程碑 */
+.frame-content {
+  position: absolute; left: 32.6%; top: 31.4%; width: 34.9%; height: 15.5%; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  font-family: var(--font-hand); color: var(--ink);
+}
+.frame-content__exam { font-size: clamp(10px, 2.9vw, 12.5px); line-height: 1.3; color: var(--ink-soft); }
+.frame-content__row { display: flex; align-items: center; gap: 4%; margin-top: 2%; white-space: nowrap; }
+.frame-content__avg { font-size: clamp(22px, 7.4vw, 32px); line-height: 1; }
+.frame-content__unit { font-size: clamp(10px, 2.8vw, 12px); color: var(--ink-soft); }
+.frame-content__stamp { width: clamp(30px, 10vw, 44px); height: auto; transform: rotate(-8deg); }
+.frame-content__verdict { font-size: clamp(10px, 3vw, 13px); color: var(--accent-ink); margin-top: 1%; }
+[data-time='night'] .frame-content, [data-time='night'] .cork-content { filter: brightness(.86); }
+.cork-content { position: absolute; left: 32.3%; top: 51.6%; width: 16.4%; height: 6.4%; pointer-events: none; display: flex; align-items: center; justify-content: space-around; }
+.cork-content img { width: 30%; height: auto; }
+.cork-content img:nth-child(1) { transform: rotate(-8deg); }
+.cork-content img:nth-child(2) { transform: rotate(5deg) translateY(-6%); }
+.cork-content img:nth-child(3) { transform: rotate(-3deg); }
+
+.stars { position: absolute; left: 84%; top: 21%; width: 15%; height: 30%; pointer-events: none; display: none; }
+[data-time='night'] .stars { display: block; }
+.stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #FFF7D6; box-shadow: 0 0 4px #FFF3B0; animation: twinkle 2.4s ease-in-out infinite; }
+.stars i:nth-child(1) { left: 20%; top: 8%; }
+.stars i:nth-child(2) { left: 70%; top: 18%; animation-delay: .8s; }
+.stars i:nth-child(3) { left: 40%; top: 34%; animation-delay: 1.5s; }
+.stars i:nth-child(4) { left: 82%; top: 52%; animation-delay: .3s; }
+@keyframes twinkle { 50% { opacity: .3; } }
+
+/* 點擊區（以房間 756×1311 換算成 %；360 px 時都 ≥ 44 px、彼此不重疊） */
+.hot { position: absolute; display: block; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hot:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; background: rgb(47 111 235 / .08); }
+.hot[aria-pressed='true'] { cursor: default; }
+.hot--shelf    { left: 0;      top: 31.66%; width: 22.75%; height: 47.29%;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 39.6%, 55.9% 39.6%, 55.9% 23.6%, 0 23.6%); } /* 挖掉鑰匙那塊 */
+.hot--key      { left: 0;      top: 42.87%; width: 12.70%; height: 7.48%; z-index: 2; }
+.hot--lamp     { left: 14.40%; top: 22.88%; width: 12.60%; height: 8.60%; }
+.hot--frame    { left: 29.50%; top: 29.75%; width: 40.34%; height: 18.46%; }
+.hot--cork     { left: 30.03%; top: 50.50%; width: 20.90%; height: 8.70%; }
+.hot--notebook { left: 60.19%; top: 53.39%; width: 19.18%; height: 7.40%; }  /* 含桌燈 */
+.hot--girl     { left: 22.90%; top: 59.57%; width: 18.50%; height: 21.89%; }
+.hot--puppy    { left: 41.53%; top: 72.77%; width: 16.67%; height: 7.25%; }
+.hot--boy      { left: 58.73%; top: 61.02%; width: 26.46%; height: 20.44%; }
+
+/* 浮在房間上的膠囊（避開狀態列） */
+.room-pill {
+  position: absolute; z-index: 5; top: calc(12px + var(--sat)); margin: 0;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: #FFFAF0F0; border: 1.5px solid #E2D3B8; box-shadow: 0 2px 6px rgb(60 40 20 / .12);
+  font: .875rem/1 var(--font-hand); color: var(--ink); text-decoration: none;
+}
+.room-pill--progress { right: 12px; }
+.room-pill--progress b { color: var(--accent-ink); font-size: 1rem; margin: 0 2px; }
+.room-pill--journal { left: 12px; background: var(--cover); border-color: #A9402A; color: #fff; }
+.room-pill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 小狗的小語：在軟木板高度、兩個孩子頭上方，尾巴朝下指向小狗；點一下收起 */
+.room-bubble {
+  position: absolute; left: 50.5%; bottom: 40.5%; z-index: 4; transform: translateX(-50%);
+  width: max-content; max-width: 56%; margin: 0; padding: 8px 12px; cursor: pointer;
+  background: #FFFAF0; border: 1.5px solid #D9C9AD; border-radius: 14px; box-shadow: 0 2px 6px rgb(60 40 20 / .12);
+  font: .875rem/1.45 var(--font-hand); color: var(--ink); text-align: center;
+}
+.room-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px;
+  background: #FFFAF0; border-right: 1.5px solid #D9C9AD; border-bottom: 1.5px solid #D9C9AD; transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---------- 家長端：索引標籤（手機上方一排可橫向捲動；寬螢幕左側索引） ---------- */
+@media (max-width: 899px) {
+  .admin-nav {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px;
+    margin: 0 -4px; padding: 4px 4px 0; border-bottom: 2px solid var(--cover);
+  }
+  .admin-nav a { flex: none; border-radius: 10px 10px 0 0; }
+}
+.admin-nav a { font-family: var(--font-hand); background: #EADFC9; }
+.admin-nav a:nth-child(6n+2) { background: #E3E8D6; }
+.admin-nav a:nth-child(6n+3) { background: #F0DCD3; }
+.admin-nav a:nth-child(6n+4) { background: #DCE5EC; }
+.admin-nav a:nth-child(6n+5) { background: #EDE3C6; }
+.admin-nav a:nth-child(6n+6) { background: #E6DCEB; }
+.admin-nav a[aria-current='page'] { background: var(--cover); color: #fff; border-color: var(--cover); }
+@media (min-width: 900px) { .admin-nav a { border-radius: 10px 0 0 10px; } }
+body.is-room .dock { width: calc(var(--rw) - 20px); }  /* 書房時與房間同寬 */

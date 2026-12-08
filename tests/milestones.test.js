@@ -599,3 +599,46 @@ test('examBackTarget：段考回顧回到進入前的頁面，沒有紀錄或不
     assert.equal(examBackTarget(bad).route, 'map', `「${bad}」預設學年地圖`);
   }
 });
+
+/* ---------- 書房首頁：人物、貼紙、印章、日夜（插畫手帳風第 2 批） ---------- */
+test('characterFor：依英文名對應，名字不在表內時依入學順序補位', () => {
+  const { characterFor } = require('../js/milestones.js');
+  const MAP = { Enisa: 'girl', Milo: 'boy' };
+  const E = { name: 'Enisa' }, M = { name: 'Milo' };
+  assert.equal(characterFor(E, [E, M], MAP), 'girl');
+  assert.equal(characterFor(M, [E, M], MAP), 'boy');
+  assert.equal(characterFor(M, [M, E], MAP), 'boy', '順序不影響有對應的名字');
+  // 名字被改掉：依順序補上沒被佔用的人物
+  const A = { name: 'Amy' }, B = { name: 'Ben' };
+  assert.equal(characterFor(A, [A, B], MAP), 'girl');
+  assert.equal(characterFor(B, [A, B], MAP), 'boy');
+  assert.equal(characterFor(A, [M, A], MAP), 'girl', 'Milo 佔了 boy，Amy 補 girl');
+  assert.equal(characterFor(A, [E, A], MAP), 'boy', 'Enisa 佔了 girl，Amy 補 boy');
+  // 第 3 位以後、空值、原型鏈名稱都沒有人物
+  const C = { name: 'Cat' };
+  assert.equal(characterFor(C, [A, B, C], MAP), null);
+  assert.equal(characterFor(null, [E], MAP), null);
+  const P = { name: '__proto__' }, T = { name: 'toString' };
+  assert.equal(characterFor(T, [T], MAP), 'girl');
+  assert.equal(characterFor(P, [E, P], MAP), 'boy');
+});
+
+test('stickerSrc／stampSrc：已知代號對應圖檔，未知代號退回預設', () => {
+  const { stickerSrc, stampSrc } = require('../js/milestones.js');
+  assert.equal(stickerSrc('rank-up'), 'assets/journal/ms-rank-up.webp');
+  assert.equal(stickerSrc('steady'), 'assets/journal/ms-stable3.webp');
+  assert.equal(stickerSrc('__proto__'), 'assets/journal/ms-first.webp');
+  assert.equal(stampSrc('peak'), 'assets/journal/stamp-peak.webp');
+  assert.equal(stampSrc('insufficient_data'), 'assets/journal/stamp-insufficient.webp');
+  assert.equal(stampSrc('nope'), 'assets/journal/stamp-insufficient.webp');
+});
+
+test('timeOfDay：06–17 白天、17–19 傍晚、19–06 夜晚', () => {
+  const { timeOfDay } = require('../js/milestones.js');
+  assert.deepEqual([5, 6, 16, 17, 18, 19, 23, 0].map(timeOfDay), ['night', 'day', 'day', 'evening', 'evening', 'night', 'night', 'night']);
+});
+
+test('examBackTarget：從手帳進段考回顧，返回「回手帳」', () => {
+  const { examBackTarget } = require('../js/milestones.js');
+  assert.deepEqual(examBackTarget('journal'), { route: 'journal', href: '#/journal', text: '回手帳' });
+});

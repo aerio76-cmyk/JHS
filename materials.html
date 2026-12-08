@@ -4,7 +4,11 @@
 <meta charset="UTF-8" />
 <!-- CSP：圖片只允許本站、data:（頁首手繪底線）與 blob:（孩子端用需登入的下載，不使用簽名網址）；連線只到本專案 Supabase；不需要任何 Google 來源 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://cfalawxigobkpqjtcpzq.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<!-- 加到主畫面時全螢幕開啟（安全區域由 CSS 的 env(safe-area-inset-*) 處理） -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
@@ -134,6 +138,15 @@
     <p class="lightbox__foot">左右滑動或用 ← → 鍵換張・Esc 關閉・雙指可放大（放大時可拖動，縮回原大小後才能滑動換張）</p>
     <p class="visually-hidden" id="lbStatus" aria-live="polite"></p>
   </dialog>
+
+  <!-- 底部快捷列（與成長記錄本相同，學習資料庫亮起） -->
+  <nav class="dock" aria-label="頁面">
+    <a href="index.html#/home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>首頁</a>
+    <a href="index.html#/growth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/><path d="M15.5 8H19v3.5"/></svg>成長圖表</a>
+    <a href="index.html#/map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z"/><path d="M9 4.5v13M15 6.5v13"/></svg>學年地圖</a>
+    <a href="index.html#/history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l3 3v14h-11Z"/><path d="M14.5 3.5v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>歷史紀錄</a>
+    <a href="materials.html#/home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h9.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M5 18.5a2 2 0 0 1 2-2h10.5"/><path d="M9 7.5h5"/></svg>學習資料庫</a>
+  </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous" defer></script>
   <script src="js/siteNav.js" defer></script>

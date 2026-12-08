@@ -4,7 +4,11 @@
 <meta charset="UTF-8" />
 <!-- CSP：只允許固定版本的 CDN 檔案、Google Fonts 與本專案 Supabase；換 CDN 版本時要同步改這裡與 integrity -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cfalawxigobkpqjtcpzq.supabase.co; connect-src https://cfalawxigobkpqjtcpzq.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<!-- 加到主畫面時全螢幕開啟（安全區域由 CSS 的 env(safe-area-inset-*) 處理） -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />

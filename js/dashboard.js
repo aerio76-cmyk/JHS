@@ -1,4 +1,4 @@
-// index.html 主要邏輯：讀資料 → hash route（#/home、#/growth、#/map、#/history、#/exam/g-s-e）→ 畫出各頁。
+// index.html 主要邏輯：讀資料 → hash route（#/home 書房、#/journal 打開手帳、#/growth、#/map、#/history、#/exam/g-s-e）→ 畫出各頁。
 // 計算都在 stats.js / milestones.js；這裡只負責 DOM。
 // 安全：學生名、小語等資料庫字串一律用 textContent 輸出，不用 innerHTML。
 
@@ -8,6 +8,9 @@ const STORAGE_RECENT_QUOTES = 'jhs.recentQuotes';
 const RECENT_QUOTE_LIMIT = 8;
 const INSUFFICIENT_QUOTE = '每一次段考都是一頁新的紀錄，先把它們一筆一筆存起來。';
 const EMPTY_QUOTE = '第一次段考結束後，這裡就會開始記錄你的成長。';
+// 書房人物對應（不新增資料表或欄位；名字改掉時依入學順序補位，見 milestones.js characterFor）
+const CHARACTER_BY_NAME = { Enisa: 'girl', Milo: 'boy' };
+const STORAGE_TIME = 'jhs.roomTime'; // 拉吊燈手動切換的日夜，只在這個分頁記得
 
 const state = {
   students: [],
@@ -81,20 +84,16 @@ function emptyBlock(title, body) {
 }
 
 // 上傳頭像只接受本專案 Supabase 的網址
-const SUPABASE_ORIGIN = (() => {
-  try {
-    return new URL(window.APP_CONFIG.SUPABASE_URL).origin;
-  } catch {
-    return null;
-  }
-})();
-
-function setAvatar(img, student) {
-  img.onerror = () => {
-    img.onerror = null;
-    img.src = 'assets/avatars/cat.svg';
-  };
-  img.src = SUPABASE_ORIGIN ? avatarSrc(student, SUPABASE_ORIGIN) : avatarSrc({ avatar_preset: student.avatar_preset });
+// 學生對應的人物（girl／boy），第 3 位以後沒有人物
+const characterOf = (st) => characterFor(st, state.students, CHARACTER_BY_NAME);
+const faceSrc = (st) => {
+  const c = characterOf(st);
+  return c ? `assets/journal/${c}-wave.webp` : null;
+};
+function setFace(img, st) {
+  const src = faceSrc(st);
+  img.closest('.face').hidden = !src;
+  if (src) img.src = src;
 }
 
 const subjectName = (code) => state.subjects.find((s) => s.code === code)?.display_name ?? code;
@@ -107,7 +106,7 @@ async function loadAll() {
     return req;
   };
   const [students, subjects, scores, rankings, quotes] = await Promise.all([
-    q('students', 'id, name, theme_color, avatar_preset, avatar_url, enrolled_year', 'enrolled_year'),
+    q('students', 'id, name, theme_color, enrolled_year', 'enrolled_year'),
     q('subjects', 'code, display_name, sort_order', 'sort_order'),
     q('exam_scores', 'student_id, grade, semester, exam_type, subject, score'),
     q('exam_rankings', 'student_id, grade, semester, exam_type, rank, total_students'),
@@ -147,29 +146,99 @@ function homeQuoteFor(category) {
   return state.homeQuote[cacheKey];
 }
 
-/* ================= 頁首 ================= */
-function renderSwitch() {
-  const wrap = document.getElementById('studentSwitch');
-  wrap.replaceChildren();
-  for (const s of state.students) {
-    const color = safeThemeColor(s.theme_color, DEFAULT_ACCENT);
-    const btn = el('button', { class: 'student-chip', type: 'button', 'aria-pressed': String(s.id === state.studentId), 'data-focus-key': `student-${s.id}` });
-    btn.style.setProperty('--chip-color', color);
-    btn.style.setProperty('--chip-soft', `color-mix(in srgb, ${color} 16%, #fff)`);
-    const img = el('img', { alt: '' });
-    setAvatar(img, s);
-    btn.append(img, el('span', { text: s.name }));
-    btn.addEventListener('click', () => {
-      state.studentId = s.id;
-      storageSet(STORAGE_STUDENT, s.id);
-      render();
-    });
-    wrap.append(btn);
-  }
+/* ================= 學生切換：內頁膠囊、書房人物 ================= */
+function selectStudent(id) {
+  state.studentId = id;
+  storageSet(STORAGE_STUDENT, id);
+  render();
 }
 
-/* ================= 首頁 ================= */
-function renderHome(d) {
+// 內頁右上角膠囊：點一下換下一位（兩位時就是互換），留在同一頁
+function renderKidChip() {
+  const chip = document.getElementById('kidChip');
+  const s = student();
+  const i = state.students.indexOf(s);
+  const next = state.students[(i + 1) % state.students.length];
+  chip.hidden = false;
+  chip.disabled = next === s;
+  setFace(document.getElementById('kidChipFace'), s);
+  document.getElementById('kidChipName').textContent = s.name;
+  chip.setAttribute('aria-label', next === s ? `目前是 ${s.name}` : `目前是 ${s.name}，點一下切換到 ${next.name}`);
+  chip.onclick = next === s ? null : () => selectStudent(next.id);
+}
+
+/* ================= 首頁：書房 ================= */
+function renderRoom(d) {
+  const s = student();
+  const { sittings, milestones } = d;
+  const latest = sittings.at(-1);
+  const verdict = classifyLatestSitting(sittings);
+  const category = verdict ? verdict.category : 'insufficient_data';
+  const room = document.querySelector('.room-wrap');
+
+  // 兩個人物：各自綁定一位學生；目前選到的抬頭揮手，另一位看書
+  const active = characterOf(s);
+  room.dataset.active = active ?? '';
+  for (const c of ['girl', 'boy']) {
+    const st = state.students.find((x) => characterOf(x) === c);
+    const btn = document.getElementById(c === 'girl' ? 'kidGirl' : 'kidBoy');
+    const tag = document.getElementById(c === 'girl' ? 'nametagGirl' : 'nametagBoy');
+    room.classList.toggle(`no-${c}`, !st);
+    btn.hidden = !st;
+    tag.hidden = !st;
+    if (!st) continue;
+    const color = safeThemeColor(st.theme_color, DEFAULT_ACCENT);
+    tag.style.setProperty('--kid-color', color);
+    tag.textContent = st.name;
+    btn.setAttribute('aria-pressed', String(st.id === s.id));
+    btn.setAttribute('aria-label', st.id === s.id ? `${st.name}（目前顯示）` : `切換到 ${st.name}`);
+    btn.title = st.name;
+    btn.onclick = st.id === s.id ? null : () => selectStudent(st.id);
+  }
+
+  // 掛框：最新一次段考
+  const frame = document.getElementById('roomFrame');
+  const frameLink = document.getElementById('frameLink');
+  if (latest) {
+    const row = el('span', { class: 'frame-content__row' },
+      el('span', {}, el('span', { class: 'frame-content__avg', text: formatScore(latest.average) }), el('span', { class: 'frame-content__unit', text: ' 分' })),
+      el('img', { class: 'frame-content__stamp', src: stampSrc(category), alt: '' }));
+    frame.replaceChildren(
+      el('span', { class: 'frame-content__exam', text: slotLongLabel(latest) }), row,
+      el('span', { class: 'frame-content__verdict', text: CATEGORY_LABEL[category] }));
+    frameLink.href = `#/exam/${sittingKey(latest)}`;
+    frameLink.setAttribute('aria-label', `最新段考回顧：${slotLongLabel(latest)}，平均 ${formatScore(latest.average)} 分，${CATEGORY_LABEL[category]}`);
+  } else {
+    frame.replaceChildren(
+      el('img', { class: 'frame-content__stamp', src: stampSrc('insufficient_data'), alt: '' }),
+      el('span', { class: 'frame-content__verdict', text: '第一頁等你來寫' }));
+    frameLink.href = '#/journal';
+    frameLink.setAttribute('aria-label', '還沒有段考紀錄，打開手帳');
+  }
+
+  // 軟木板：最近 3 張里程碑貼紙
+  const cork = document.getElementById('roomCork');
+  cork.replaceChildren(...[...milestones].reverse().slice(0, 3).map((m) => el('img', { src: stickerSrc(m.id), alt: '' })));
+
+  document.getElementById('roomProgress').replaceChildren('已記錄 ', el('b', { text: String(sittings.length) }), '／18 次');
+
+  const bubble = document.getElementById('roomBubble');
+  bubble.textContent = latest ? homeQuoteFor(category) : EMPTY_QUOTE;
+}
+
+function setBubble(open) {
+  document.getElementById('roomBubble').hidden = !open;
+  document.getElementById('puppyBtn').setAttribute('aria-expanded', String(open));
+}
+
+function applyRoomTime() {
+  let manual = null;
+  try { manual = sessionStorage.getItem(STORAGE_TIME); } catch { /* 存不了就照時間 */ }
+  document.body.dataset.time = ['day', 'evening', 'night'].includes(manual) ? manual : timeOfDay(new Date().getHours());
+}
+
+/* ================= 打開手帳（原首頁的卡片） ================= */
+function renderJournal(d) {
   const s = student();
   const { sittings, rankings, milestones } = d;
   const latest = sittings.at(-1);
@@ -177,7 +246,7 @@ function renderHome(d) {
   const verdict = classifyLatestSitting(sittings);
   const category = verdict ? verdict.category : 'insufficient_data';
 
-  setAvatar(document.getElementById('greetAvatar'), s); // alt=""：旁邊就是「嗨，名字」
+  setFace(document.getElementById('greetAvatar'), s); // alt=""：旁邊就是「嗨，名字」
   document.getElementById('greetName').textContent = `嗨，${s.name}`;
   document.getElementById('greetQuote').textContent = latest ? homeQuoteFor(category) : EMPTY_QUOTE;
 
@@ -722,7 +791,7 @@ function renderHistory(d) {
 }
 
 /* ================= 路由 ================= */
-const VIEW_TITLE = { home: '首頁', growth: '成長圖表', map: '學年地圖', history: '歷史紀錄', exam: '段考回顧' };
+const VIEW_TITLE = { home: '首頁', journal: '打開手帳', growth: '成長圖表', map: '學年地圖', history: '歷史紀錄', exam: '段考回顧' };
 
 function route() {
   return parseRoute(location.hash, VIEW_TITLE);
@@ -758,15 +827,17 @@ function render() {
 function renderView() {
   const s = student();
   document.documentElement.style.setProperty('--accent', safeThemeColor(s.theme_color, DEFAULT_ACCENT));
-  renderSwitch();
+  renderKidChip();
 
   const r = route();
+  document.body.classList.toggle('is-room', r.name === 'home');
+  document.getElementById('topbarTitle').textContent = VIEW_TITLE[r.name];
   if (r.name !== 'exam') rememberExamFrom(r.name);
   const back = examBackTarget(examFrom());
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.dataset.view !== r.name));
-  document.querySelectorAll('.tabs a').forEach((a) => {
+  document.querySelectorAll('.dock a[data-route]').forEach((a) => {
     if (a.dataset.route === r.name) a.setAttribute('aria-current', 'page');
-    // 段考回顧時，頁首標示「從哪一頁來」，與返回鈕一致
+    // 段考回顧時，快捷列標示「從哪一頁來」，與返回鈕一致
     else if (r.name === 'exam' && a.dataset.route === back.route) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   });
@@ -774,7 +845,8 @@ function renderView() {
 
   destroyCharts();
   const d = studentData();
-  if (r.name === 'home') renderHome(d);
+  if (r.name === 'home') renderRoom(d);
+  if (r.name === 'journal') renderJournal(d);
   if (r.name === 'growth') renderGrowth(d);
   if (r.name === 'map') renderMap(d);
   if (r.name === 'history') renderHistory(d);
@@ -784,7 +856,7 @@ function renderView() {
   if (state.focusKey) [...document.querySelectorAll('[data-focus-key]')].find((n) => n.dataset.focusKey === state.focusKey)?.focus();
 }
 
-// 載入失敗時提供「重新整理」（頁首分頁在資料載入前沒有作用）
+// 載入失敗時提供「重新整理」（快捷列在資料載入前沒有作用）
 function showReload() {
   const box = document.getElementById('loadActions');
   if (!box) return;
@@ -812,12 +884,23 @@ async function init() {
   const saved = storageGet(STORAGE_STUDENT, null);
   state.studentId = state.students.some((s) => s.id === saved) ? saved : state.students[0].id;
 
-  // 學生鈕重繪後把焦點還回去
-  document.getElementById('studentSwitch').addEventListener('click', (e) => {
-    state.focusKey = e.target.closest('[data-focus-key]')?.dataset.focusKey ?? null;
+  // 切換學生會重繪：把焦點還給剛按的按鈕（內頁膠囊、書房人物）
+  document.addEventListener('click', (e) => {
+    state.focusKey = e.target.closest?.('[data-focus-key]')?.dataset.focusKey ?? null;
   }, true);
 
+  // 書房：日夜依時間；拉吊燈手動切換（這個分頁記得）；點小狗說一句小語
+  applyRoomTime();
+  document.getElementById('lampBtn').addEventListener('click', () => {
+    const next = document.body.dataset.time === 'night' ? 'day' : 'night';
+    try { sessionStorage.setItem(STORAGE_TIME, next); } catch { /* 只影響重新整理後 */ }
+    document.body.dataset.time = next;
+  });
+  document.getElementById('puppyBtn').addEventListener('click', () => setBubble(document.getElementById('roomBubble').hidden));
+  document.getElementById('roomBubble').addEventListener('click', () => setBubble(false));
+
   window.addEventListener('hashchange', () => {
+    setBubble(false);
     render();
     window.scrollTo(0, 0);
     // 換頁後焦點移到該頁標題，讓報讀器知道內容換了
