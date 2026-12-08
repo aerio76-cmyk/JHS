@@ -224,8 +224,51 @@ function avatarSrc(student, allowedOrigin) {
   return `assets/avatars/${preset}.svg`;
 }
 
+// 書房首頁的人物：小女孩（girl）、小男孩（boy）。不新增資料表或欄位：
+// 先依英文名對應（byName），名字不在對照表時依入學年排序（students 已排序）第 1 位＝girl、第 2 位＝boy；第 3 位以後沒有人物。
+const CHARACTERS = ['girl', 'boy'];
+function characterFor(student, students, byName = {}) {
+  if (!student) return null;
+  const named = Object.prototype.hasOwnProperty.call(byName, student.name) ? byName[student.name] : null;
+  if (CHARACTERS.includes(named)) return named;
+  const taken = new Set((students ?? []).filter((s) => s !== student && CHARACTERS.includes(byName[s.name])).map((s) => byName[s.name]));
+  const free = CHARACTERS.filter((c) => !taken.has(c));
+  const unnamed = (students ?? []).filter((s) => !CHARACTERS.includes(byName[s.name]));
+  const i = unnamed.indexOf(student);
+  return i >= 0 && i < free.length ? free[i] : null;
+}
+
+// 里程碑貼紙、總評印章的圖檔名（assets/journal/）
+const MILESTONE_STICKER = {
+  first: 'ms-first', 'subject-best': 'ms-subject-high', 'avg-best': 'ms-avg-high', rising: 'ms-streak',
+  steady: 'ms-stable3', 'rank-up': 'ms-rank-up', semester: 'ms-semester', year: 'ms-year',
+};
+const VERDICT_STAMP = {
+  insufficient_data: 'stamp-insufficient', progress: 'stamp-progress', stable: 'stamp-stable',
+  fluctuation: 'stamp-fluctuation', peak: 'stamp-peak',
+};
+const journalAsset = (table, key, fallback) =>
+  `assets/journal/${Object.prototype.hasOwnProperty.call(table, key) ? table[key] : fallback}.webp`;
+const stickerSrc = (id) => journalAsset(MILESTONE_STICKER, id, 'ms-first');
+const stampSrc = (category) => journalAsset(VERDICT_STAMP, category, 'stamp-insufficient');
+
+// 書房的日夜：06–17 白天、17–19 傍晚、19–06 夜晚
+function timeOfDay(hour) {
+  if (hour >= 6 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 19) return 'evening';
+  return 'night';
+}
+
+// 書房的節日佈置（month 為 1–12）：12 月小聖誕樹、1–2 月春聯紅包、9 月開學小旗；其他月份不佈置
+function seasonDecor(month) {
+  if (month === 12) return 'xmas';
+  if (month === 1 || month === 2) return 'newyear';
+  if (month === 9) return 'school';
+  return null;
+}
+
 // 段考回顧的「返回」：回到進入前的頁面（學年地圖／歷史紀錄／首頁）；沒有紀錄或不合法時預設學年地圖
-const EXAM_BACK_LABEL = { map: '學年地圖', history: '歷史紀錄', home: '首頁' };
+const EXAM_BACK_LABEL = { map: '學年地圖', history: '歷史紀錄', home: '首頁', journal: '手帳' };
 function examBackTarget(lastRoute) {
   const route = Object.prototype.hasOwnProperty.call(EXAM_BACK_LABEL, lastRoute) ? lastRoute : 'map';
   return { route, href: `#/${route}`, text: `回${EXAM_BACK_LABEL[route]}` };
@@ -244,5 +287,6 @@ if (typeof module !== 'undefined') {
     ALL_SLOTS, slotShortLabel, slotLongLabel, round1, formatScore, diffText, rankDeltaText,
     heatLevel, rankChange, computeMilestones, topSubject, highlightSubject, termAverages,
     pickQuote, quoteForSitting, safeThemeColor, AVATAR_PRESETS, avatarSrc,
+    characterFor, stickerSrc, stampSrc, timeOfDay, seasonDecor,
   };
 }

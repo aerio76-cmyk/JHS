@@ -2,13 +2,23 @@
    設計 token 集中在 :root；學生主題色由 dashboard.js 依 students.theme_color 設定 --accent。 */
 
 :root {
-  --paper: #FBF8F4;
-  --surface: #FFFFFF;
-  --ink: #2E2A33;
-  --ink-soft: #615B68;
-  --line: #E9E2D8;
-  --neutral-cell: #EFEAE3;
+  /* 插畫手帳風（設計規劃 v0.3 1A）：紙 #F7EFE0、內頁 #FFFAF0、書皮 #C4533A、墨藍 #263343、膠帶黃 #E9B85A */
+  --paper: #F7EFE0;
+  --surface: #FFFAF0;
+  --ink: #263343;
+  --ink-soft: #5B6472;
+  --line: #E6D9C2;
+  --neutral-cell: #EFE6D4;
   --focus: #2F6FEB;
+  --cover: #C4533A;
+  --tape: #E9B85A;
+  --field-line: #9C8B6E;   /* 輸入框邊線：對內頁底色 ≥ 3:1 */
+  --ledger-line: #D8C8AA;
+  --note-yellow: #FFF1B8;
+  --note-pink: #FFE1D8;
+  --note-mint: #DCEFDF;
+  --note-blue: #DAE8F3;
+  --note-lilac: #ECE1F3;
 
   --accent: #F28B6D;
   /* 主題色本身對比不足以當文字色，文字一律用加深版 */
@@ -638,3 +648,472 @@ a.brand:hover { color: var(--accent-ink); }
 .load-actions { justify-content: center; }
 /* 段考回顧時，頁首標示「從哪一頁來」：用虛線底線，看得出來但不會誤認成還在那一頁 */
 .tabs a[aria-current='true'] { color: var(--ink); border-bottom: 2px dashed var(--accent); }
+
+/* =====================================================================
+   插畫手帳風・第 1 批：共用手帳元件（設計規劃 v0.3 1A、第 6 節）
+   只換外觀，不改 HTML 結構與互動；三個頁面檔共用。插圖、書房首頁、快捷列在第 2、3 批。
+   ===================================================================== */
+
+/* 頁面底：米色橫線紙 */
+body {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, #EADCC4 31px 32px),
+    var(--paper);
+}
+.site-header { background: color-mix(in srgb, var(--paper) 92%, transparent); border-bottom: 2px solid var(--cover); }
+
+/* 頁面容器：手機在左側留一排裝訂孔（不佔內容寬）；寬螢幕是磚紅書皮包著米白內頁 */
+main { position: relative; padding-left: 26px; }
+main::before {
+  content: ''; position: absolute; left: 7px; top: 20px; bottom: 24px; width: 12px; pointer-events: none;
+  background: radial-gradient(circle at 6px 6px, #CDB894 0 3.5px, #FFFAF0 3.6px 5px, transparent 5.2px) 0 0 / 12px 30px repeat-y;
+}
+@media (min-width: 900px) {
+  main {
+    width: calc(100% - 40px); margin: 24px auto 32px; padding: 28px 28px 40px 52px; max-width: 1096px;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 31px, #EFE4D0 31px 32px),
+      var(--surface);
+    border-radius: 6px 16px 16px 6px;
+    box-shadow: 0 0 0 12px var(--cover), 0 0 0 13px #A9402A, 0 18px 36px 12px rgb(70 40 20 / .18);
+  }
+  main::before { left: 16px; top: 28px; bottom: 28px; }
+}
+
+/* 卡片：貼在頁面上的紙片，左上角紙膠帶；第偶數張改用學生主題色膠帶 */
+.card {
+  position: relative; border: 0; border-radius: 6px;
+  box-shadow: 0 1px 0 #E6D6BB, 0 3px 10px rgb(70 50 20 / .08);
+}
+.card::before {
+  content: ''; position: absolute; top: -9px; left: 18px; width: 64px; height: 20px; border-radius: 2px;
+  background: color-mix(in srgb, var(--tape) 78%, transparent); transform: rotate(-4deg); pointer-events: none;
+}
+.stack > .card:nth-child(even)::before, .cols > .card:nth-child(even)::before {
+  left: auto; right: 18px; transform: rotate(5deg); background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+@media (min-width: 900px) { .card { background: #FFFDF8; } } /* 書皮內頁上的紙片稍微亮一點，才分得出層次 */
+.greet { background: var(--accent-soft); }
+.card h2 { font-weight: 400; }
+
+/* 數字磚：便利貼 */
+.tile { border: 0; border-radius: 2px; background: var(--note-yellow); box-shadow: 0 2px 6px rgb(70 50 20 / .12); }
+.tile:nth-child(4n+1) { transform: rotate(-1.2deg); }
+.tile:nth-child(4n+2) { background: var(--note-pink); transform: rotate(1deg); }
+.tile:nth-child(4n+3) { background: var(--note-mint); transform: rotate(.8deg); }
+.tile:nth-child(4n+4) { background: var(--note-blue); transform: rotate(-.8deg); }
+.term { background: var(--note-yellow); border-radius: 2px; }
+.term:nth-child(even) { background: var(--note-mint); }
+
+/* 按鈕：主要＝墨藍實心；次要＝米白描邊；危險＝磚紅描邊 */
+.btn { background: var(--surface); border: 1.5px solid #B9A785; color: var(--ink); font-family: var(--font-hand); font-weight: 400; letter-spacing: .02em; }
+.btn:hover { border-color: var(--ink); }
+.btn--primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn--danger { background: var(--surface); border: 2px solid #A8432D; color: #8A2C1C; }
+.btn--danger:hover { background: #FBEDEA; border-color: #8A2C1C; }
+.seg { border-color: var(--ink); }
+
+/* 輸入欄、下拉：米白底細框；錯誤時紅筆圈起（另有文字訊息） */
+.input { background: #FFFDF7; border: 1.5px solid var(--field-line); border-radius: 6px; }
+.input:focus-visible { border-color: var(--ink); }
+.input[aria-invalid='true'] {
+  border: 2px solid #B03A22; border-radius: 10px 14px 9px 13px / 13px 9px 14px 10px;
+  box-shadow: 0 0 0 3px rgb(176 58 34 / .14);
+}
+.field > label, .field > legend { font-family: var(--font-hand); font-weight: 400; font-size: .95rem; }
+
+/* 表格：帳本橫線與虛線分隔 */
+.score-table th { border-bottom: 1.5px solid #B9A785; font-family: var(--font-hand); font-weight: 400; }
+.score-table td { border-bottom: 1px dashed var(--ledger-line); }
+.admin-list__item, .upload-item { border-bottom: 1px dashed var(--ledger-line); }
+
+/* 標籤、篩選：便利貼色塊 */
+.chip { border: 0; border-radius: 4px; background: var(--note-yellow); box-shadow: 0 1px 3px rgb(70 50 20 / .12); font-family: var(--font-hand); }
+.chips .chip:nth-child(5n+2) { background: var(--note-pink); }
+.chips .chip:nth-child(5n+3) { background: var(--note-mint); }
+.chips .chip:nth-child(5n+4) { background: var(--note-blue); }
+.chips .chip:nth-child(5n+5) { background: var(--note-lilac); }
+.chip[aria-pressed='true'] { background: var(--note-yellow); color: var(--ink); outline: 2.5px solid var(--ink); outline-offset: 1px; }
+.chips .chip[aria-pressed='true']:nth-child(n) { color: var(--ink); }
+.tag { border-radius: 4px; }
+
+/* 對話框：夾著迴紋針的便條紙 */
+.dlg { border: 0; border-radius: 4px; background: #FFFDF5; box-shadow: 0 12px 32px rgb(46 42 51 / .28); }
+.dlg::before {
+  content: ''; position: absolute; top: 6px; right: 18px; width: 18px; height: 38px; pointer-events: none;  /* 迴紋針放在框內，不影響對話框捲動 */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 46'%3E%3Cpath d='M15 14v20a4 4 0 0 1-8 0V8a6 6 0 0 1 12 0v26a8 8 0 0 1-16 0V14' fill='none' stroke='%237E8A96' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.dlg.lightbox::before { content: none; }  /* 放大檢視維持深色乾淨畫面 */
+
+/* 提示與警示：便利貼 */
+.msg { border-radius: 2px; border: 0; box-shadow: 0 1px 4px rgb(70 50 20 / .12); }
+.msg--ok { background: var(--note-mint); color: #1E5E41; }
+.msg--error { background: var(--note-pink); color: #8A2C1C; border-left: 4px solid #B03A22; }
+.note-box, .admin-notice { background: var(--note-yellow); border-radius: 2px; box-shadow: 0 1px 4px rgb(70 50 20 / .12); }
+.admin-notice { padding: 10px 14px; }
+
+/* 圖表：方格紙底、手繪感圖框；數字與線條不做抖動 */
+.chart-box {
+  background:
+    linear-gradient(#E7EEF2 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, #E7EEF2 1px, transparent 1px) 0 0 / 14px 14px,
+    #fff;
+  border: 1.5px solid #CFDBE2; border-radius: 4px;
+}
+
+/* 空狀態、上傳區：虛線框在紙上 */
+.empty, #matThumbsEmpty, .drop, .dropzone { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+/* 學習資料：縮圖像拍立得 */
+.thumb__btn { border: 0; border-radius: 2px; background: #fff; padding: 6px 6px 8px; box-shadow: 0 2px 8px rgb(70 50 20 / .14); }
+.thumb__btn:hover { box-shadow: 0 3px 12px rgb(70 50 20 / .22); }
+.thumb__btn img, .thumb__missing { border-radius: 1px; }
+.cat-tile, .subfolder { border: 0; box-shadow: 0 2px 6px rgb(70 50 20 / .1); }
+.menu { background: #FFFDF5; }
+
+/* 家長端索引：目前項目是磚紅色標籤 */
+.admin-nav a[aria-current='page'] { background: var(--cover); color: #fff; border-color: var(--cover); }
+
+/* 家長端分數、名次：數字置中（使用者看模擬後的要求） */
+#subjectInputs .input, #rankValue, #rankTotal { text-align: center; font-family: var(--font-hand); font-size: 1.15rem; }
+
+/* =====================================================================
+   插畫手帳風・第 2 批：書房首頁、內頁頁首、底部快捷列、家長端索引標籤
+   ===================================================================== */
+:root {
+  --sat: env(safe-area-inset-top);      /* 加到 iPhone 主畫面全螢幕時的狀態列 */
+  --sab: env(safe-area-inset-bottom);   /* 底部橫條 */
+  --rw: min(100vw, 430px);              /* 書房寬 */
+  --dock-h: 60px;
+  --dock-gap: 10px;
+  --dock-space: calc(var(--dock-h) + var(--dock-gap) + 12px + var(--sab));
+}
+.site-header { padding-top: var(--sat); }
+
+/* ---------- 內頁頁首：回首頁＋頁名＋學生膠囊 ---------- */
+.topbar { display: flex; align-items: center; gap: 8px; max-width: 1120px; margin: 0 auto; padding: 8px 12px; }
+.topbar__back {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; padding: 0 10px 0 4px;
+  border-radius: 999px; text-decoration: none; color: var(--ink); font: 1rem/1 var(--font-hand);
+}
+.topbar__back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.topbar__title { flex: 1; min-width: 0; margin: 0; font: 1.15rem/1.2 var(--font-hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kid-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 5px; cursor: pointer;
+  border-radius: 999px; background: var(--surface); border: 1.5px solid #E2D3B8;
+  font: .95rem/1 var(--font-hand); color: var(--accent-ink);
+}
+.kid-chip:disabled { cursor: default; }
+.kid-chip:disabled .kid-chip__swap { display: none; }
+.kid-chip__swap { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kid-chip .face { width: 32px; height: 32px; border: 2px solid var(--accent); }
+
+/* 人物頭像：從揮手姿勢的圖放大裁出頭部 */
+.face { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background: var(--accent-soft); }
+.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.75); transform-origin: 56% 14%; }
+.avatar-ring.face { padding: 0; }
+.avatar-ring.face img { border-radius: 0; }
+
+/* ---------- 底部快捷列（成長記錄本、學習資料庫） ---------- */
+body:has(.dock) { padding-bottom: var(--dock-space); }
+.dock {
+  position: fixed; z-index: 20; left: 50%; bottom: calc(var(--dock-gap) + var(--sab)); transform: translateX(-50%);
+  width: min(calc(100vw - 20px), 520px); height: var(--dock-h);
+  display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent); border: 1.5px solid #E2D3B8;
+  box-shadow: 0 4px 14px rgb(60 40 20 / .16);
+}
+.dock a {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 44px; text-decoration: none; color: var(--ink-soft); font: .75rem/1.2 var(--font-hand); white-space: nowrap;
+}
+.dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dock a[aria-current='page'] { color: var(--ink); font-weight: 700; }
+.dock a[aria-current]::after { content: ''; position: absolute; bottom: 6px; width: 26px; height: 4px; border-radius: 3px; background: var(--tape); }
+/* 段考回顧時標示「從哪一頁來」：虛線，看得出來但不會誤認成還在那一頁 */
+.dock a[aria-current='true'] { color: var(--ink); }
+.dock a[aria-current='true']::after { background: none; border-bottom: 2px dashed var(--tape); height: 0; }
+
+/* ---------- 首頁：水彩書房 ---------- */
+body.is-room { padding-bottom: 0; background: #EFE3CF; overflow-x: hidden; }
+body.is-room .site-header, body.is-room .site-footer { display: none; }
+body.is-room main { width: auto; max-width: none; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+body.is-room main::before { content: none; }
+
+/* 天花板色：房間圖最上緣分 6 段取色（白天／傍晚／夜晚） */
+body { --ceil: linear-gradient(90deg, #eee8d6 8%, #eee8d6 25%, #efe9d7 42%, #f2ecda 58%, #f1e9d8 75%, #f3ebda 92%); }
+body[data-time='evening'] { --ceil: linear-gradient(90deg, #c4a386 8%, #ccab8e 25%, #dac6a8 42%, #e4d0b2 58%, #e6cfb1 75%, #e4cdaf 92%); }
+body[data-time='night'] { --ceil: linear-gradient(90deg, #a9998e 8%, #a5958a 25%, #a59991 42%, #a49890 58%, #8e919c 75%, #90939e 92%); }
+
+/* 房間圖 756×1500：上方 1311 是原房間，下方 189 是延伸地板。W＝房間寬、H＝可視高、RH＝W×1311/756。
+   H > RH：房間上抬 clamp(0, H−RH, 0.231W) 露出延伸地板，上方剩下的補天花板色。
+   H ≤ RH：不上抬，房間 1311 的底部貼齊畫面底部，裁掉天花板最多 0.24W；再矮才捲動。快捷列浮在孩子下方的地板上。 */
+.room-wrap {
+  --room-h: calc(var(--rw) * 1311 / 756);
+  --lift: clamp(0px, calc(100svh - var(--room-h)), calc(var(--rw) * 0.231));
+  position: relative; width: var(--rw); height: max(100svh, calc(var(--room-h) - var(--rw) * 0.24));
+  margin: 0 auto; overflow: hidden; background: var(--ceil);
+}
+/* .room 的框＝原房間 1311 的範圍：點擊區與人物都用它的 %；延伸地板從框下緣溢出 */
+.room { position: relative; width: 100%; aspect-ratio: 756 / 1311; margin-top: max(calc(100svh - var(--room-h) - var(--lift)), calc(var(--rw) * -0.24)); }
+.room__bg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% * 1500 / 1311); display: block; }
+.room__bg--evening, .room__bg--night { opacity: 0; transition: opacity .6s; }
+[data-time='evening'] .room__bg--evening, [data-time='night'] .room__bg--night { opacity: 1; }
+.room::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 28px; z-index: 1; pointer-events: none;
+  background: var(--ceil); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent);
+}
+
+/* 人物與小狗：純裝飾圖層（點擊區另外放） */
+.sprite { position: absolute; display: block; height: auto; pointer-events: none; transition: opacity .35s, filter .35s; }
+.sprite--girl-wave { width: 27%;    left: 15.5%;   bottom: 18.5%; }
+.sprite--girl-read { width: 25.62%; left: 16.19%;  bottom: 18.5%; }
+.sprite--boy-wave  { width: 27%;    left: 58.5%;   bottom: 18.5%; }
+.sprite--boy-read  { width: 25.57%; left: 59.215%; bottom: 18.5%; }
+.sprite--puppy     { width: 20%;    left: 40.5%;   bottom: 20%; }
+/* 目前選到的人抬頭揮手；另一位低頭看書、彩度低一點 */
+.sprite--girl-wave, .sprite--boy-wave { opacity: 0; }
+[data-active='girl'] .sprite--girl-wave, [data-active='boy'] .sprite--boy-wave { opacity: 1; }
+[data-active='girl'] .sprite--girl-read, [data-active='boy'] .sprite--boy-read { opacity: 0; }
+.no-girl .sprite--girl-wave, .no-girl .sprite--girl-read, .no-boy .sprite--boy-wave, .no-boy .sprite--boy-read { display: none; }
+.sprite--girl-read, .sprite--boy-read { filter: saturate(.8) brightness(1.02); }
+[data-time='evening'] .sprite { filter: brightness(.93) sepia(.18) saturate(1.05); }
+[data-time='night'] .sprite { filter: brightness(.78) saturate(.85) sepia(.12) hue-rotate(-8deg); }
+[data-time='night'] .sprite--girl-read, [data-time='night'] .sprite--boy-read { filter: brightness(.68) saturate(.7) sepia(.12); }
+.glow {
+  position: absolute; width: 30%; height: 5%; bottom: 16.5%; left: 14%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 45%, #fff6), transparent); transition: left .35s, opacity .35s;
+}
+[data-active='girl'] .glow, [data-active='boy'] .glow { opacity: 1; }
+[data-active='boy'] .glow { left: 57%; }
+[data-time='night'] .glow { background: radial-gradient(closest-side, rgb(255 214 140 / .55), transparent); }
+
+.nametag {
+  position: absolute; bottom: 14.6%; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 0 10px; border-radius: 999px; font: .8125rem/22px var(--font-hand); letter-spacing: .02em;
+  background: #FFFAF0E6; color: var(--ink-soft); border: 1.5px solid #D9C9AD;
+}
+.nametag--girl { left: 29%; }
+.nametag--boy { left: 72%; }
+[data-active='girl'] .nametag--girl, [data-active='boy'] .nametag--boy {
+  background: var(--kid-color, var(--accent)); color: #fff; border-color: transparent; font-weight: 700;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .25); /* 主題色偏淺時名字仍讀得到 */
+}
+
+/* 掛框：最新段考；軟木板：最近 3 張里程碑 */
+.frame-content {
+  position: absolute; left: 32.6%; top: 31.4%; width: 34.9%; height: 15.5%; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  font-family: var(--font-hand); color: var(--ink);
+}
+.frame-content__exam { font-size: clamp(10px, 2.9vw, 12.5px); line-height: 1.3; color: var(--ink-soft); }
+.frame-content__row { display: flex; align-items: center; gap: 4%; margin-top: 2%; white-space: nowrap; }
+.frame-content__avg { font-size: clamp(22px, 7.4vw, 32px); line-height: 1; }
+.frame-content__unit { font-size: clamp(10px, 2.8vw, 12px); color: var(--ink-soft); }
+.frame-content__stamp { width: clamp(30px, 10vw, 44px); height: auto; transform: rotate(-8deg); }
+.frame-content__verdict { font-size: clamp(10px, 3vw, 13px); color: var(--accent-ink); margin-top: 1%; }
+[data-time='night'] .frame-content, [data-time='night'] .cork-content { filter: brightness(.86); }
+.cork-content { position: absolute; left: 32.3%; top: 51.6%; width: 16.4%; height: 6.4%; pointer-events: none; display: flex; align-items: center; justify-content: space-around; }
+.cork-content img { width: 30%; height: auto; }
+.cork-content img:nth-child(1) { transform: rotate(-8deg); }
+.cork-content img:nth-child(2) { transform: rotate(5deg) translateY(-6%); }
+.cork-content img:nth-child(3) { transform: rotate(-3deg); }
+
+.stars { position: absolute; left: 84%; top: 21%; width: 15%; height: 30%; pointer-events: none; display: none; }
+[data-time='night'] .stars { display: block; }
+.stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #FFF7D6; box-shadow: 0 0 4px #FFF3B0; animation: twinkle 2.4s ease-in-out infinite; }
+.stars i:nth-child(1) { left: 20%; top: 8%; }
+.stars i:nth-child(2) { left: 70%; top: 18%; animation-delay: .8s; }
+.stars i:nth-child(3) { left: 40%; top: 34%; animation-delay: 1.5s; }
+.stars i:nth-child(4) { left: 82%; top: 52%; animation-delay: .3s; }
+@keyframes twinkle { 50% { opacity: .3; } }
+
+/* 點擊區（以房間 756×1311 換算成 %；360 px 時都 ≥ 44 px、彼此不重疊） */
+.hot { position: absolute; display: block; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hot:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; background: rgb(47 111 235 / .08); }
+.hot[aria-pressed='true'] { cursor: default; }
+.hot--shelf    { left: 0;      top: 31.66%; width: 22.75%; height: 47.29%;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 39.6%, 55.9% 39.6%, 55.9% 23.6%, 0 23.6%); } /* 挖掉鑰匙那塊 */
+.hot--key      { left: 0;      top: 42.87%; width: 12.70%; height: 7.48%; z-index: 2; }
+.hot--lamp     { left: 14.40%; top: 22.88%; width: 12.60%; height: 8.60%; }
+.hot--frame    { left: 29.50%; top: 29.75%; width: 40.34%; height: 18.46%; }
+.hot--cork     { left: 30.03%; top: 50.50%; width: 20.90%; height: 8.70%; }
+.hot--notebook { left: 60.19%; top: 53.39%; width: 19.18%; height: 7.40%; }  /* 含桌燈 */
+.hot--girl     { left: 22.90%; top: 59.57%; width: 18.50%; height: 21.89%; }
+.hot--puppy    { left: 41.53%; top: 72.77%; width: 16.67%; height: 7.25%; }
+.hot--boy      { left: 58.73%; top: 61.02%; width: 26.46%; height: 20.44%; }
+
+/* 浮在房間上的膠囊（避開狀態列） */
+.room-pill {
+  position: absolute; z-index: 5; top: calc(12px + var(--sat)); margin: 0;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: #FFFAF0F0; border: 1.5px solid #E2D3B8; box-shadow: 0 2px 6px rgb(60 40 20 / .12);
+  font: .875rem/1 var(--font-hand); color: var(--ink); text-decoration: none;
+}
+.room-pill--progress { right: 12px; }
+.room-pill--progress b { color: var(--accent-ink); font-size: 1rem; margin: 0 2px; }
+.room-pill--journal { left: 12px; background: var(--cover); border-color: #A9402A; color: #fff; }
+.room-pill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 小狗的小語：在軟木板高度、兩個孩子頭上方，尾巴朝下指向小狗；點一下收起 */
+.room-bubble {
+  position: absolute; left: 50.5%; bottom: 40.5%; z-index: 4; transform: translateX(-50%);
+  width: max-content; max-width: 56%; margin: 0; padding: 8px 12px; cursor: pointer;
+  background: #FFFAF0; border: 1.5px solid #D9C9AD; border-radius: 14px; box-shadow: 0 2px 6px rgb(60 40 20 / .12);
+  font: .875rem/1.45 var(--font-hand); color: var(--ink); text-align: center;
+}
+.room-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px;
+  background: #FFFAF0; border-right: 1.5px solid #D9C9AD; border-bottom: 1.5px solid #D9C9AD; transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---------- 家長端：索引標籤（手機上方一排可橫向捲動；寬螢幕左側索引） ---------- */
+@media (max-width: 899px) {
+  .admin-nav {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px;
+    margin: 0 -4px; padding: 4px 4px 0; border-bottom: 2px solid var(--cover);
+  }
+  .admin-nav a { flex: none; border-radius: 10px 10px 0 0; }
+}
+.admin-nav a { font-family: var(--font-hand); background: #EADFC9; }
+.admin-nav a:nth-child(6n+2) { background: #E3E8D6; }
+.admin-nav a:nth-child(6n+3) { background: #F0DCD3; }
+.admin-nav a:nth-child(6n+4) { background: #DCE5EC; }
+.admin-nav a:nth-child(6n+5) { background: #EDE3C6; }
+.admin-nav a:nth-child(6n+6) { background: #E6DCEB; }
+.admin-nav a[aria-current='page'] { background: var(--cover); color: #fff; border-color: var(--cover); }
+@media (min-width: 900px) { .admin-nav a { border-radius: 10px 0 0 10px; } }
+body.is-room .dock { width: calc(var(--rw) - 20px); }  /* 書房時與房間同寬 */
+
+/* =====================================================================
+   插畫手帳風・第 3 批：頁首插圖、印章與貼紙、狀態插圖、科目圖示
+   ===================================================================== */
+/* 頁首：插圖在右上，標題在左下，說明文字在插圖下方整行 */
+.page-head { position: relative; margin: 0 0 14px; padding: 66px 0 2px; }
+.page-head__art {
+  position: absolute; right: -6px; top: 0; width: 54%; max-width: 320px; height: auto; max-height: 106px;
+  object-fit: contain; object-position: right top; pointer-events: none;
+}
+.page-head h1 { position: relative; margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
+.page-head p { position: relative; margin: 8px 0 0; color: var(--ink-soft); font-size: .92rem; line-height: 1.45; }
+@media (min-width: 900px) {
+  .page-head { padding: 34px 0 4px; min-height: 128px; }
+  .page-head__art { width: 40%; max-height: 150px; }
+}
+/* 家長端：插圖小一點，表單區不放裝飾 */
+.page-head--admin { margin-bottom: 4px; padding-top: 46px; }
+.page-head--admin .page-head__art { width: 44%; max-width: 240px; max-height: 84px; }
+@media (min-width: 900px) { .page-head--admin { min-height: 96px; padding-top: 40px; } .page-head--admin .page-head__art { max-height: 104px; } }
+.title-row.page-head--admin { padding-top: 86px; }
+@media (min-width: 900px) { .title-row.page-head--admin { padding-top: 40px; padding-right: 46%; } }
+/* 段考回顧：插圖在標題右上 */
+.exam-head { position: relative; padding-top: 70px; }
+.exam-head .page-head__art { width: 50%; max-height: 96px; }
+@media (min-width: 900px) { .exam-head { padding-top: 34px; padding-right: 42%; min-height: 128px; } .exam-head .page-head__art { width: 38%; max-height: 140px; } }
+
+/* 狀態插圖 */
+.empty__art { display: block; width: 136px; height: auto; margin: 0 auto 6px; }
+.empty { border-style: dashed; }
+.login-art { display: block; width: 150px; height: auto; margin: -4px auto 0; }
+.load-msg:not(:empty)::before {
+  content: ''; display: block; width: 116px; aspect-ratio: 320 / 303; margin: 0 auto 8px;
+  background: url("../assets/journal/state-loading.webp") center / contain no-repeat;
+  animation: pencil-wiggle 1.4s ease-in-out infinite alternate;
+}
+.load-msg--error:not(:empty)::before { background-image: url("../assets/journal/state-error.webp"); aspect-ratio: 320 / 302; animation: none; }
+@keyframes pencil-wiggle { from { transform: translateX(-6px) rotate(-3deg); } to { transform: translateX(6px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .load-msg::before { animation: none !important; } }
+
+/* 印章與貼紙 */
+.verdict { position: relative; padding-right: 86px; min-height: 76px; }
+.verdict__stamp { position: absolute; right: -4px; top: -10px; width: 82px; height: auto; transform: rotate(-8deg); }
+.tile__stamp { float: right; width: 46px; height: auto; margin: -6px -8px 0 4px; transform: rotate(8deg); }
+.milestone { grid-template-columns: 52px 1fr; }
+.milestone__sticker { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 1px 2px rgb(70 50 20 / .18)); }
+
+/* 科目圖示（水彩，非正方形） */
+img[src*="assets/journal/subj-"] { object-fit: contain; }
+
+/* =====================================================================
+   插畫手帳風・第 4 批：彩蛋、節日佈置（設計規劃 v0.3 第 3 節；檯燈彩蛋已取消）
+   全部是純前端、不記次數；開啟「減少動態效果」時不播動畫
+   ===================================================================== */
+.hot { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hot--window { left: 82.01%; top: 17.54%; width: 17.99%; height: 43.40%; }
+.hot--plant  { left: 85.40%; top: 62.17%; width: 12.60%; height: 18.69%; }
+
+/* 節日佈置：書櫃頂的小聖誕樹、相框右邊的春聯紅包、橫樑下的開學小旗 */
+.decor { display: none; }
+[data-season='xmas'] .decor--xmas, [data-season='newyear'] .decor--newyear, [data-season='school'] .decor--school { display: block; }
+.decor--xmas    { width: 12%;  left: 3%;     bottom: 67.7%; }
+.decor--newyear { width: 9.6%; left: 70.2%;  top: 30.5%; }
+.decor--school  { width: 44%;  left: 26%;    top: 19.6%; }
+
+/* 窗外：小鳥（白天、傍晚）與流星（夜晚），只在玻璃範圍內 */
+.sky { position: absolute; left: 82.7%; top: 24%; width: 17.3%; height: 42%; overflow: hidden; pointer-events: none; }
+.sky-bird {
+  position: absolute; right: -40%; top: 20%; width: 34%; aspect-ratio: 2 / 1; background: #5b5148;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'%3E%3Cpath d='M2 8 Q11 1 20 12 Q29 1 38 8' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'%3E%3Cpath d='M2 8 Q11 1 20 12 Q29 1 38 8' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: bird-fly 2.6s linear forwards, bird-flap .32s ease-in-out infinite alternate;
+}
+.sky-bird--2 { top: 31%; width: 25%; animation-delay: .35s, 0s; }
+@keyframes bird-fly { from { translate: 0 0; } to { translate: -440% -120%; } }
+@keyframes bird-flap { from { scale: 1 1; } to { scale: 1 .45; } }
+.sky-meteor {
+  position: absolute; right: -10%; top: 4%; width: 60%; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgb(255 250 220 / 0), rgb(255 250 220 / .95));
+  transform-origin: right center; rotate: -28deg; opacity: 0;
+  animation: meteor 1.1s ease-in forwards;
+}
+@keyframes meteor { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: -120% 160%; } }
+
+/* 盆栽：疊一塊同位置的房間背景（同一張圖，不另外下載），輕輕擺動，再掉一片葉子 */
+.plant-sway {
+  position: absolute; left: 78.307%; top: 62.166%; width: 19.577%; height: 11.976%; visibility: hidden; pointer-events: none;
+  background: url("../assets/journal/room-day.webp") 97.37% 60.69% / 510.81% auto no-repeat;
+  -webkit-mask: radial-gradient(ellipse 50% 50% at 50% 55%, #000 62%, transparent 100%);
+  mask: radial-gradient(ellipse 50% 50% at 50% 55%, #000 62%, transparent 100%);
+  transform-origin: 50% 100%;
+}
+[data-time='evening'] .plant-sway { background-image: url("../assets/journal/room-evening.webp"); }
+[data-time='night'] .plant-sway { background-image: url("../assets/journal/room-night.webp"); }
+.plant-sway.is-shaking { visibility: visible; animation: plant-shake .8s ease-in-out; }
+@keyframes plant-shake { 0%, 100% { rotate: 0deg; } 20% { rotate: 2.4deg; } 45% { rotate: -2deg; } 70% { rotate: 1.2deg; } 85% { rotate: -.6deg; } }
+.leaf-fall {
+  position: absolute; left: 81%; top: 65%; width: 4.2%; aspect-ratio: 1; pointer-events: none; background: #d8b448;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 17C3 8 8 3 17 3c0 9-5 14-14 14Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 17C3 8 8 3 17 3c0 9-5 14-14 14Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: leaf-fall 2.4s ease-in forwards;
+}
+[data-time='night'] .leaf-fall { background: #b09445; }
+@keyframes leaf-fall {
+  0% { translate: 0 0; rotate: 0deg; opacity: 1; }
+  30% { translate: -90% 120%; rotate: 50deg; }
+  60% { translate: 30% 260%; rotate: -20deg; }
+  85% { opacity: 1; }
+  100% { translate: -60% 420%; rotate: 70deg; opacity: 0; }
+}
+
+/* 長按（或點）目前選到的人物：冒出手繪愛心 */
+.heart {
+  position: absolute; width: 5%; aspect-ratio: 1; pointer-events: none; background: var(--kid-color, var(--accent));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5C6 16.6 3 13.4 3 9.6 3 6.9 5 5 7.4 5c1.9 0 3.4 1 4.6 2.8C13.2 6 14.7 5 16.6 5 19 5 21 6.9 21 9.6c0 3.8-3 7-9 10.9Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5C6 16.6 3 13.4 3 9.6 3 6.9 5 5 7.4 5c1.9 0 3.4 1 4.6 2.8C13.2 6 14.7 5 16.6 5 19 5 21 6.9 21 9.6c0 3.8-3 7-9 10.9Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  translate: -50% -50%; opacity: 0; animation: heart-up 1.5s ease-out forwards;
+}
+@keyframes heart-up {
+  0% { opacity: 0; scale: .4; translate: -50% -50%; }
+  20% { opacity: 1; scale: 1.1; }
+  100% { opacity: 0; scale: .9; translate: calc(-50% + var(--dx, 0px)) calc(-50% - 260%); }
+}
+
+/* 連點小狗：伸懶腰、打呵欠（同一縮放比例，中心與底部對齊睡姿） */
+.sprite--puppy[data-pose='stretch'] { width: 20.33%; left: 40.335%; }
+.sprite--puppy[data-pose='yawn']    { width: 21.03%; left: 39.99%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-bird, .sky-meteor, .leaf-fall { display: none; }
+  .plant-sway.is-shaking { animation: none; visibility: hidden; }
+  .heart { animation: none; opacity: 1; translate: calc(-50% + var(--dx, 0px)) -150%; }
+}

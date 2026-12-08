@@ -4,7 +4,11 @@
 <meta charset="UTF-8" />
 <!-- CSP：只允許固定版本的 CDN 檔案、Google Fonts 與本專案 Supabase；換 CDN 版本時要同步改這裡與 integrity -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cfalawxigobkpqjtcpzq.supabase.co; connect-src https://cfalawxigobkpqjtcpzq.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<!-- 加到主畫面時全螢幕開啟（安全區域由 CSS 的 env(safe-area-inset-*) 處理） -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
@@ -40,6 +44,7 @@
 
     <!-- 未登入 -->
     <section class="card login-card" id="loginGate" aria-labelledby="loginTitle" hidden>
+      <img class="login-art" src="assets/journal/login-key.webp" alt="" width="320" height="215" decoding="async" />
       <h1 id="loginTitle">家長登入</h1>
       <p>用已加入白名單的 Google 帳號登入，才能輸入成績與管理學生資料。</p>
       <p class="msg msg--error" id="loginError" role="alert"></p>
@@ -49,6 +54,7 @@
 
     <!-- 已登入但不在白名單 -->
     <section class="card login-card" id="noAccessPanel" aria-labelledby="noAccessTitle" hidden>
+      <img class="login-art" src="assets/journal/login-key.webp" alt="" width="320" height="215" decoding="async" />
       <h1 id="noAccessTitle">這個帳號沒有編輯權限</h1>
       <p>如果需要權限，請聯絡主管理帳號把你的 Email 加入白名單。</p>
       <button class="btn btn--primary" type="button" id="logoutBtnNoAccess">登出，改用其他帳號</button>
@@ -60,7 +66,7 @@
       <nav class="admin-nav" aria-label="管理項目">
         <a href="#/scores" data-route="scores">段考成績</a>
         <a href="#/ranks" data-route="ranks">校排名</a>
-        <a href="#/students" data-route="students">學生與頭像</a>
+        <a href="#/students" data-route="students">學生資料</a>
         <a href="#/materials" data-route="materials">學習資料</a>
         <a href="#/backup" data-route="backup">資料備份</a>
         <a href="#/admins" data-route="admins" hidden>白名單</a>
@@ -69,7 +75,10 @@
       <div>
         <!-- 段考成績 -->
         <section class="view stack" data-view="scores" aria-labelledby="scoresTitle">
-          <h1 class="section-title" id="scoresTitle">段考成績</h1>
+          <div class="page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-scores.webp" alt="" width="480" height="239" decoding="async" />
+            <h1 class="section-title" id="scoresTitle">段考成績</h1>
+          </div>
           <form class="card stack" id="scoreForm" novalidate>
             <fieldset class="field">
               <legend>哪一次段考</legend>
@@ -93,7 +102,10 @@
 
         <!-- 校排名 -->
         <section class="view stack" data-view="ranks" aria-labelledby="ranksTitle" hidden>
-          <h1 class="section-title" id="ranksTitle">校排名</h1>
+          <div class="page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-ranks.webp" alt="" width="480" height="392" decoding="async" />
+            <h1 class="section-title" id="ranksTitle">校排名</h1>
+          </div>
           <form class="card stack" id="rankForm" novalidate>
             <fieldset class="field">
               <legend>哪一次段考</legend>
@@ -117,16 +129,20 @@
           </form>
         </section>
 
-        <!-- 學生與頭像 -->
+        <!-- 學生資料 -->
         <section class="view stack" data-view="students" aria-labelledby="studentsTitle" hidden>
-          <h1 class="section-title" id="studentsTitle">學生與頭像</h1>
+          <div class="page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-students.webp" alt="" width="480" height="190" decoding="async" />
+            <h1 class="section-title" id="studentsTitle">學生資料</h1>
+          </div>
           <div class="cols cols--even" id="studentCards"></div>
-          <p class="hint">前台只會顯示英文名、頭像與成績；請不要填入真實姓名、學校或班級。</p>
+          <p class="hint">前台只會顯示英文名與成績；請不要填入真實姓名、學校或班級。</p>
         </section>
 
         <!-- 學習資料 -->
         <section class="view stack" data-view="materials" aria-labelledby="materialsTitle" hidden>
-          <div class="title-row">
+          <div class="title-row page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-materials.webp" alt="" width="480" height="291" decoding="async" />
             <h1 class="section-title" id="materialsTitle">學習資料</h1>
             <a class="btn btn--icon" href="materials.html"><img src="assets/materials-icons/library.svg" alt="" width="24" height="24" /><span><span class="visually-hidden">學習資料庫</span>孩子端預覽</span></a>
           </div>
@@ -263,7 +279,10 @@
 
         <!-- 資料備份 -->
         <section class="view stack" data-view="backup" aria-labelledby="backupTitle" hidden>
-          <h1 class="section-title" id="backupTitle">資料備份</h1>
+          <div class="page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-backup.webp" alt="" width="480" height="304" decoding="async" />
+            <h1 class="section-title" id="backupTitle">資料備份</h1>
+          </div>
           <div class="card stack">
             <h2>下載備份</h2>
             <p>把學生、段考成績與校排名下載到這台電腦。建議每次輸入完一批成績後下載一次，至少每學期一次；檔案請存到雲端硬碟或隨身碟等第二個地方。</p>
@@ -273,7 +292,7 @@
               <button class="btn" type="button" data-export="scores">成績（CSV）</button>
               <button class="btn" type="button" data-export="rankings">校排名（CSV）</button>
             </div>
-            <p class="hint">「完整備份」可以用來還原；CSV 可以直接用 Excel 開啟查看。頭像照片不在備份裡：還原到原本的資料庫時頭像維持原狀，還原到新的資料庫時會顯示預設頭像。</p>
+            <p class="hint">「完整備份」可以用來還原；CSV 可以直接用 Excel 開啟查看。舊的頭像照片不在備份裡（前台已不再顯示頭像，不影響還原）。</p>
             <p class="hint">檔案含學生英文名與成績，請存在私人的位置，不要上傳到公開的地方。下載時請不要同時在其他裝置輸入成績。</p>
             <div class="msg-area" data-msg="backup"></div>
           </div>
@@ -296,7 +315,10 @@
 
         <!-- 白名單（只有主管理帳號） -->
         <section class="view stack" data-view="admins" aria-labelledby="adminsTitle" hidden>
-          <h1 class="section-title" id="adminsTitle">白名單</h1>
+          <div class="page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-admins.webp" alt="" width="480" height="311" decoding="async" />
+            <h1 class="section-title" id="adminsTitle">白名單</h1>
+          </div>
           <div class="card stack">
             <p class="hint">白名單裡的 Google 帳號可以輸入成績與管理學生。主管理帳號不能在這裡移除。</p>
             <ul class="admin-list" id="adminList"></ul>

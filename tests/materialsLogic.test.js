@@ -58,7 +58,7 @@ test('folderPath：資料異常（環）也不會無窮迴圈', () => {
 });
 
 test('categoryIcon 與 materialPaths', () => {
-  assert.equal(L.categoryIcon('math'), 'assets/materials-icons/math.svg');
+  assert.equal(L.categoryIcon('math'), 'assets/journal/subj-math.webp');
   assert.equal(L.categoryIcon('../x'), null);
   const u = '0f0e0d0c-0b0a-4908-8706-050403020100';
   assert.deepEqual(L.materialPaths(u, 'image/webp', 'image/jpeg'), { storage_path: `${u}.webp`, thumb_path: `${u}_t.jpg` });
