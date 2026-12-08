@@ -14,3 +14,10 @@ handoff/local/
 
 # 端對端測試的截圖
 tests/e2e/screenshots/
+
+# 插畫原檔（很大且 repo 公開，不進版控；網站用 assets/journal/ 的壓縮 webp）
+images/
+mockup/screenshots/
+
+# 家長端匯出的備份檔（含真實成績資料，永遠不進版控）
+jhs-backup-*.json
