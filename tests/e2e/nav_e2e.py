@@ -35,9 +35,10 @@ LAYOUT = """() => {
 
 with sync_playwright() as p:
     br = p.chromium.launch(channel='msedge')
-    def new_page(url, w=1280, h=900):
+    def new_page(url, w=1280, h=900, fixed_time=None):
         ctx = br.new_context(viewport={'width': w, 'height': h}, bypass_csp=True)
         pg = ctx.new_page()
+        if fixed_time: pg.clock.set_fixed_time(fixed_time)  # 只固定 Date，計時器照常跑
         errs = []
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -108,6 +109,36 @@ with sync_playwright() as p:
     ok('（承上）泡泡已收起', pg.locator('#roomBubble').is_hidden())
     before = pg.evaluate('document.body.dataset.time'); pg.click('#lampBtn')
     ok('書房：拉吊燈切換日夜', pg.evaluate('document.body.dataset.time') != before)
+    # 第 4 批：彩蛋（純前端、不記次數）
+    t = pg.evaluate('document.body.dataset.time')
+    pg.click('#windowBtn'); pg.click('#windowBtn')
+    none_yet = pg.locator('#roomSky > *').count() == 0
+    pg.click('#windowBtn')
+    ok('彩蛋：點窗戶 3 下才出現' + ('流星' if t == 'night' else '小鳥'), none_yet and pg.locator('#roomSky .sky-meteor' if t == 'night' else '#roomSky .sky-bird').count() >= 1)
+    pg.click('#lampBtn'); t2 = pg.evaluate('document.body.dataset.time')
+    for _ in range(3): pg.click('#windowBtn')
+    ok('彩蛋：切換日夜後換成' + ('流星' if t2 == 'night' else '小鳥'), pg.locator('#roomSky .sky-meteor' if t2 == 'night' else '#roomSky .sky-bird').count() >= 1)
+    pg.click('#plantBtn')
+    ok('彩蛋：點盆栽，葉子抖動並掉一片葉子', pg.locator('#plantSway.is-shaking').count() == 1 and pg.locator('.room .leaf-fall').count() == 1)
+    pg.wait_for_timeout(3400)
+    ok('（承上）動畫元素播完就移除', pg.locator('#roomSky > *, .room .leaf-fall, #plantSway.is-shaking').count() == 0)
+    q0 = pg.evaluate("document.getElementById('roomBubble').textContent")
+    pg.click('#kidGirl'); pg.wait_for_timeout(600)
+    ok('彩蛋：點目前選到的人物冒出愛心、換一句小語，不切換學生', pg.locator('.room .heart').count() >= 3 and pg.locator('#roomBubble').is_visible()
+       and pg.evaluate("document.getElementById('roomBubble').textContent") != q0 and pg.locator('.room-wrap').get_attribute('data-active') == 'girl', q0)
+    pg.wait_for_timeout(1800)
+    b = pg.locator('#kidGirl').bounding_box()
+    pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1050)
+    n_hold = pg.locator('.room .heart').count()
+    pg.mouse.up(); pg.wait_for_timeout(500)
+    ok('彩蛋：長按人物冒出愛心，放開後不重複觸發', n_hold == 5 and pg.locator('.room .heart').count() == 5 and pg.evaluate('state.skipCheerClick') is False, f'{n_hold}')
+    pg.click('#roomBubble')
+    for _ in range(3): pg.click('#puppyBtn')
+    ok('彩蛋：連點小狗 3 下伸懶腰，泡泡收起', pg.locator('#puppySprite').get_attribute('data-pose') == 'stretch' and 'puppy-stretch' in pg.locator('#puppySprite').get_attribute('src') and pg.locator('#roomBubble').is_hidden())
+    pg.wait_for_timeout(1500)
+    ok('（承上）接著打呵欠', pg.locator('#puppySprite').get_attribute('data-pose') == 'yawn')
+    pg.wait_for_timeout(1400)
+    ok('（承上）最後睡回去，圖片都載入成功', pg.locator('#puppySprite').get_attribute('data-pose') == 'sleep' and pg.evaluate("document.getElementById('puppySprite').naturalWidth") > 0)
     pg.click('#kidBoy'); pg.wait_for_timeout(200)
     ok('書房：點小男孩切換到 Milo，焦點留在小男孩', pg.locator('.room-wrap').get_attribute('data-active') == 'boy' and pg.evaluate("document.activeElement.id") == 'kidBoy')
     pg.click('#kidGirl'); pg.wait_for_timeout(200)
@@ -124,6 +155,15 @@ with sync_playwright() as p:
     ok('打開手帳 360px：沒有橫向捲動、觸控目標 ≥ 44 px', r['over'] == 0 and not r['small'], json.dumps(r, ensure_ascii=False))
     ok('書房與手帳沒有 JS 錯誤', not errs, ' | '.join(errs[:2]))
     ctx.close()
+    # 節日佈置：依月份自動顯示（固定日期測試）
+    for when, season in [('2026-12-20T10:00:00', 'xmas'), ('2027-02-03T10:00:00', 'newyear'), ('2027-09-01T10:00:00', 'school'), ('2027-05-10T10:00:00', '')]:
+        ctx, pg, errs = new_page(f'{B}/index.html', 360, 640, fixed_time=when)
+        pg.wait_for_selector('#frameLink[href^="#/exam/"]', timeout=15000)
+        shown = pg.evaluate("[...document.querySelectorAll('.decor')].filter((d) => getComputedStyle(d).display !== 'none').map((d) => d.className)")
+        loaded = pg.wait_for_function(f"[...document.querySelectorAll('.decor--{season}')].every((d) => d.complete && d.naturalWidth > 0)", timeout=5000) if season else True
+        ok(f'節日佈置 {when[:7]}：' + (season or '不佈置'), pg.locator('.room-wrap').get_attribute('data-season') == season and len(shown) == (1 if season else 0) and (not season or season in shown[0]) and bool(loaded), str(shown))
+        if season == 'xmas': pg.screenshot(path=str(OUT / 'nav-room-xmas_360.png'))
+        ctx.close()
 
     ctx, pg, errs = new_page(f'{B}/index.html?fake=indexfail')
     pg.wait_for_selector('#loadActions:not([hidden])')

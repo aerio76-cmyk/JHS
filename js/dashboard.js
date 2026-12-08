@@ -8,6 +8,8 @@ const STORAGE_RECENT_QUOTES = 'jhs.recentQuotes';
 const RECENT_QUOTE_LIMIT = 8;
 const INSUFFICIENT_QUOTE = '每一次段考都是一頁新的紀錄，先把它們一筆一筆存起來。';
 const EMPTY_QUOTE = '第一次段考結束後，這裡就會開始記錄你的成長。';
+// 書房彩蛋（點目前選到的人物）在沒有對應小語時用的中性短句：不提成績
+const CHEER_LINES = ['今天也辛苦了！', '慢慢來，一頁一頁寫就好。', '休息一下，喝口水吧。', '有你在，書房就很熱鬧。', '記得伸伸懶腰喔。'];
 // 書房人物對應（不新增資料表或欄位；名字改掉時依入學順序補位，見 milestones.js characterFor）
 const CHARACTER_BY_NAME = { Enisa: 'girl', Milo: 'boy' };
 const STORAGE_TIME = 'jhs.roomTime'; // 拉吊燈手動切換的日夜，只在這個分頁記得
@@ -23,6 +25,7 @@ const state = {
   charts: [],
   homeQuote: {}, // 每位學生在這次瀏覽中固定一句，換頁不重抽
   focusKey: null,
+  skipCheerClick: false, // 長按人物已觸發愛心，放開後的那次點擊不再重複
 };
 
 /* ================= 小工具 ================= */
@@ -172,7 +175,7 @@ function renderRoom(d) {
     btn.setAttribute('aria-pressed', String(st.id === s.id));
     btn.setAttribute('aria-label', st.id === s.id ? `${st.name}（目前顯示）` : `切換到 ${st.name}`);
     btn.title = st.name;
-    btn.onclick = st.id === s.id ? null : () => selectStudent(st.id);
+    btn.onclick = st.id === s.id ? () => cheer(btn, color) : () => selectStudent(st.id);
   }
 
   // 掛框：最新一次段考
@@ -208,6 +211,117 @@ function renderRoom(d) {
 function setBubble(open) {
   document.getElementById('roomBubble').hidden = !open;
   document.getElementById('puppyBtn').setAttribute('aria-expanded', String(open));
+}
+
+/* ================= 書房彩蛋（純前端、不記次數、不影響資料） ================= */
+// 在一段時間內連點 n 下才回傳 true
+function tapCounter(n, windowMs) {
+  let times = [];
+  return () => {
+    const now = Date.now();
+    times = [...times.filter((t) => now - t < windowMs), now];
+    if (times.length < n) return false;
+    times = [];
+    return true;
+  };
+}
+
+// 加一個只負責動畫的元素，時間到就移除（減少動態效果時 CSS 不播動畫，也一樣會移除）
+function spawnFx(parent, cls, ms, setup) {
+  const n = el('span', { class: cls, 'aria-hidden': 'true' });
+  setup?.(n);
+  parent.append(n);
+  setTimeout(() => n.remove(), ms);
+  return n;
+}
+
+// 目前選到的人物：周圍冒出愛心，換一句小語（點一下或長按都可以，鍵盤也能用）
+function cheer(btn, color) {
+  if (state.skipCheerClick) { state.skipCheerClick = false; return; }
+  const room = btn.closest('.room');
+  const r = btn.getBoundingClientRect();
+  const box = room.getBoundingClientRect();
+  const cx = ((r.left + r.width / 2 - box.left) / box.width) * 100;
+  const cy = ((r.top - box.top) / box.height) * 100 - 1; // 從頭頂上方冒出，不蓋住臉
+  [-26, -10, 4, 18, 30].forEach((dx, i) => setTimeout(() => spawnFx(room, 'heart', 1700, (n) => {
+    n.style.setProperty('left', `${cx + dx / 6}%`);
+    n.style.setProperty('top', `${cy + (i % 2) * 3}%`);
+    n.style.setProperty('--dx', `${dx}px`);
+    n.style.setProperty('--kid-color', color);
+  }), i * 110));
+
+  const { sittings } = studentData();
+  const verdict = classifyLatestSitting(sittings);
+  const bubble = document.getElementById('roomBubble');
+  const current = bubble.textContent;
+  const q = verdict ? pickQuote(state.quotes.filter((x) => x.content !== current), verdict.category) : null;
+  const lines = CHEER_LINES.filter((x) => x !== current);
+  bubble.textContent = q ? q.content : lines[Math.floor(Math.random() * lines.length)];
+  setBubble(true);
+}
+
+function initRoomEggs() {
+  const room = document.querySelector('.room');
+  room.closest('.room-wrap').dataset.season = seasonDecor(new Date().getMonth() + 1) ?? '';
+
+  // 點窗戶 3 下：白天、傍晚飛過小鳥，晚上劃過流星
+  const sky = document.getElementById('roomSky');
+  const windowTaps = tapCounter(3, 1500);
+  document.getElementById('windowBtn').addEventListener('click', () => {
+    if (!windowTaps()) return;
+    if (document.body.dataset.time === 'night') spawnFx(sky, 'sky-meteor', 1300);
+    else { spawnFx(sky, 'sky-bird', 3200); spawnFx(sky, 'sky-bird sky-bird--2', 3200); }
+  });
+
+  // 點盆栽：葉子抖一抖，掉一片葉子
+  const sway = document.getElementById('plantSway');
+  let swayTimer = 0;
+  document.getElementById('plantBtn').addEventListener('click', () => {
+    sway.classList.remove('is-shaking');
+    void sway.offsetWidth; // 重新播放動畫
+    sway.classList.add('is-shaking');
+    clearTimeout(swayTimer);
+    swayTimer = setTimeout(() => sway.classList.remove('is-shaking'), 850);
+    spawnFx(room, 'leaf-fall', 2500);
+  });
+
+  // 長按目前選到的人物（觸控螢幕）：不跳出系統選單，放開後的那次點擊不再重複觸發
+  for (const btn of [document.getElementById('kidGirl'), document.getElementById('kidBoy')]) {
+    let timer = 0;
+    const cancel = () => clearTimeout(timer);
+    btn.addEventListener('pointerdown', () => {
+      if (btn.getAttribute('aria-pressed') !== 'true') return;
+      state.skipCheerClick = false;
+      timer = setTimeout(() => { btn.click(); state.skipCheerClick = true; }, 500);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, cancel);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // 連點小狗 3 下：伸懶腰、打呵欠，再睡回去；單點照舊說一句小語
+  const pup = document.getElementById('puppySprite');
+  const pupTaps = tapCounter(3, 1500);
+  let pupBusy = false;
+  let preloaded = false;
+  const pose = (name) => {
+    pup.dataset.pose = name;
+    pup.src = `assets/journal/puppy-${name}.webp`;
+  };
+  document.getElementById('puppyBtn').addEventListener('click', () => {
+    if (!preloaded) {
+      preloaded = true;
+      for (const n of ['stretch', 'yawn']) new Image().src = `assets/journal/puppy-${n}.webp`;
+    }
+    if (pupTaps() && !pupBusy) {
+      pupBusy = true;
+      setBubble(false);
+      pose('stretch');
+      setTimeout(() => pose('yawn'), 1300);
+      setTimeout(() => { pose('sleep'); pupBusy = false; }, 2600);
+      return;
+    }
+    setBubble(document.getElementById('roomBubble').hidden);
+  });
 }
 
 function applyRoomTime() {
@@ -877,7 +991,7 @@ async function init() {
     try { sessionStorage.setItem(STORAGE_TIME, next); } catch { /* 只影響重新整理後 */ }
     document.body.dataset.time = next;
   });
-  document.getElementById('puppyBtn').addEventListener('click', () => setBubble(document.getElementById('roomBubble').hidden));
+  initRoomEggs();
   document.getElementById('roomBubble').addEventListener('click', () => setBubble(false));
 
   window.addEventListener('hashchange', () => {

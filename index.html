@@ -45,16 +45,23 @@
         <img class="room__bg room__bg--evening" src="assets/journal/room-evening.webp" alt="" loading="lazy" />
         <img class="room__bg room__bg--night" src="assets/journal/room-night.webp" alt="" loading="lazy" />
         <div class="stars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="sky" id="roomSky" aria-hidden="true"></div>
 
         <div class="frame-content" id="roomFrame" aria-hidden="true"></div>
         <div class="cork-content" id="roomCork" aria-hidden="true"></div>
+
+        <!-- 節日佈置：依月份顯示其中一張（隱藏的圖不會下載） -->
+        <img class="sprite decor decor--xmas" src="assets/journal/season-xmas.webp" alt="" loading="lazy" />
+        <img class="sprite decor decor--newyear" src="assets/journal/season-newyear.webp" alt="" loading="lazy" />
+        <img class="sprite decor decor--school" src="assets/journal/season-school.webp" alt="" loading="lazy" />
+        <div class="plant-sway" id="plantSway" aria-hidden="true"></div>
 
         <div class="glow" aria-hidden="true"></div>
         <img class="sprite sprite--girl-wave" src="assets/journal/girl-wave.webp" alt="" />
         <img class="sprite sprite--girl-read" src="assets/journal/girl-read.webp" alt="" />
         <img class="sprite sprite--boy-wave" src="assets/journal/boy-wave.webp" alt="" />
         <img class="sprite sprite--boy-read" src="assets/journal/boy-read.webp" alt="" />
-        <img class="sprite sprite--puppy" src="assets/journal/puppy-sleep.webp" alt="" />
+        <img class="sprite sprite--puppy" id="puppySprite" src="assets/journal/puppy-sleep.webp" alt="" />
         <span class="nametag nametag--girl" id="nametagGirl" aria-hidden="true"></span>
         <span class="nametag nametag--boy" id="nametagBoy" aria-hidden="true"></span>
         <p class="room-bubble" id="roomBubble" role="status" hidden></p>
@@ -64,10 +71,12 @@
         <button class="hot hot--lamp" type="button" id="lampBtn" aria-label="開關燈，切換白天或夜晚（吊燈）" title="開關燈"></button>
         <a class="hot hot--frame" id="frameLink" href="#/journal" aria-label="最新段考回顧" title="最新段考回顧"></a>
         <a class="hot hot--cork" href="#/journal" aria-label="里程碑（軟木板）" title="里程碑"></a>
+        <button class="hot hot--window" type="button" id="windowBtn" aria-label="看看窗外（窗戶）" title="窗戶"></button>
         <a class="hot hot--notebook" href="#/growth" aria-label="成長圖表（書桌上的筆記本）" title="成長圖表"></a>
         <button class="hot hot--girl" type="button" id="kidGirl" data-focus-key="kid-girl" hidden></button>
         <button class="hot hot--puppy" type="button" id="puppyBtn" aria-label="小狗說一句今天的小語" aria-expanded="false" aria-controls="roomBubble" title="小狗"></button>
         <button class="hot hot--boy" type="button" id="kidBoy" data-focus-key="kid-boy" hidden></button>
+        <button class="hot hot--plant" type="button" id="plantBtn" aria-label="摸摸盆栽" title="盆栽"></button>
       </div>
       <a class="room-pill room-pill--journal" href="#/journal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5V20c-2.5-1.5-5.5-1.5-8 0Z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5V20c2.5-1.5 5.5-1.5 8 0Z"/></svg>打開手帳

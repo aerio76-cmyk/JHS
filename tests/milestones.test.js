@@ -642,3 +642,11 @@ test('examBackTarget：從手帳進段考回顧，返回「回手帳」', () => 
   const { examBackTarget } = require('../js/milestones.js');
   assert.deepEqual(examBackTarget('journal'), { route: 'journal', href: '#/journal', text: '回手帳' });
 });
+
+test('seasonDecor：12 月聖誕、1–2 月春節、9 月開學，其他月份沒有', () => {
+  const { seasonDecor } = require('../js/milestones.js');
+  assert.deepEqual([1, 2, 3, 8, 9, 10, 11, 12].map(seasonDecor), ['newyear', 'newyear', null, null, 'school', null, null, 'xmas']);
+  assert.equal(seasonDecor(0), null);
+  assert.equal(seasonDecor(13), null);
+  assert.equal(seasonDecor(undefined), null);
+});

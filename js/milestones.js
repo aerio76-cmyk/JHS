@@ -259,6 +259,14 @@ function timeOfDay(hour) {
   return 'night';
 }
 
+// 書房的節日佈置（month 為 1–12）：12 月小聖誕樹、1–2 月春聯紅包、9 月開學小旗；其他月份不佈置
+function seasonDecor(month) {
+  if (month === 12) return 'xmas';
+  if (month === 1 || month === 2) return 'newyear';
+  if (month === 9) return 'school';
+  return null;
+}
+
 // 段考回顧的「返回」：回到進入前的頁面（學年地圖／歷史紀錄／首頁）；沒有紀錄或不合法時預設學年地圖
 const EXAM_BACK_LABEL = { map: '學年地圖', history: '歷史紀錄', home: '首頁', journal: '手帳' };
 function examBackTarget(lastRoute) {
@@ -279,6 +287,6 @@ if (typeof module !== 'undefined') {
     ALL_SLOTS, slotShortLabel, slotLongLabel, round1, formatScore, diffText, rankDeltaText,
     heatLevel, rankChange, computeMilestones, topSubject, highlightSubject, termAverages,
     pickQuote, quoteForSitting, safeThemeColor, AVATAR_PRESETS, avatarSrc,
-    characterFor, stickerSrc, stampSrc, timeOfDay,
+    characterFor, stickerSrc, stampSrc, timeOfDay, seasonDecor,
   };
 }
