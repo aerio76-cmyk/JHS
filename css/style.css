@@ -2,13 +2,23 @@
    設計 token 集中在 :root；學生主題色由 dashboard.js 依 students.theme_color 設定 --accent。 */
 
 :root {
-  --paper: #FBF8F4;
-  --surface: #FFFFFF;
-  --ink: #2E2A33;
-  --ink-soft: #615B68;
-  --line: #E9E2D8;
-  --neutral-cell: #EFEAE3;
+  /* 插畫手帳風（設計規劃 v0.3 1A）：紙 #F7EFE0、內頁 #FFFAF0、書皮 #C4533A、墨藍 #263343、膠帶黃 #E9B85A */
+  --paper: #F7EFE0;
+  --surface: #FFFAF0;
+  --ink: #263343;
+  --ink-soft: #5B6472;
+  --line: #E6D9C2;
+  --neutral-cell: #EFE6D4;
   --focus: #2F6FEB;
+  --cover: #C4533A;
+  --tape: #E9B85A;
+  --field-line: #9C8B6E;   /* 輸入框邊線：對內頁底色 ≥ 3:1 */
+  --ledger-line: #D8C8AA;
+  --note-yellow: #FFF1B8;
+  --note-pink: #FFE1D8;
+  --note-mint: #DCEFDF;
+  --note-blue: #DAE8F3;
+  --note-lilac: #ECE1F3;
 
   --accent: #F28B6D;
   /* 主題色本身對比不足以當文字色，文字一律用加深版 */
@@ -638,3 +648,131 @@ a.brand:hover { color: var(--accent-ink); }
 .load-actions { justify-content: center; }
 /* 段考回顧時，頁首標示「從哪一頁來」：用虛線底線，看得出來但不會誤認成還在那一頁 */
 .tabs a[aria-current='true'] { color: var(--ink); border-bottom: 2px dashed var(--accent); }
+
+/* =====================================================================
+   插畫手帳風・第 1 批：共用手帳元件（設計規劃 v0.3 1A、第 6 節）
+   只換外觀，不改 HTML 結構與互動；三個頁面檔共用。插圖、書房首頁、快捷列在第 2、3 批。
+   ===================================================================== */
+
+/* 頁面底：米色橫線紙 */
+body {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, #EADCC4 31px 32px),
+    var(--paper);
+}
+.site-header { background: color-mix(in srgb, var(--paper) 92%, transparent); border-bottom: 2px solid var(--cover); }
+
+/* 頁面容器：手機在左側留一排裝訂孔（不佔內容寬）；寬螢幕是磚紅書皮包著米白內頁 */
+main { position: relative; padding-left: 26px; }
+main::before {
+  content: ''; position: absolute; left: 7px; top: 20px; bottom: 24px; width: 12px; pointer-events: none;
+  background: radial-gradient(circle at 6px 6px, #CDB894 0 3.5px, #FFFAF0 3.6px 5px, transparent 5.2px) 0 0 / 12px 30px repeat-y;
+}
+@media (min-width: 900px) {
+  main {
+    width: calc(100% - 40px); margin: 24px auto 32px; padding: 28px 28px 40px 52px; max-width: 1096px;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 31px, #EFE4D0 31px 32px),
+      var(--surface);
+    border-radius: 6px 16px 16px 6px;
+    box-shadow: 0 0 0 12px var(--cover), 0 0 0 13px #A9402A, 0 18px 36px 12px rgb(70 40 20 / .18);
+  }
+  main::before { left: 16px; top: 28px; bottom: 28px; }
+}
+
+/* 卡片：貼在頁面上的紙片，左上角紙膠帶；第偶數張改用學生主題色膠帶 */
+.card {
+  position: relative; border: 0; border-radius: 6px;
+  box-shadow: 0 1px 0 #E6D6BB, 0 3px 10px rgb(70 50 20 / .08);
+}
+.card::before {
+  content: ''; position: absolute; top: -9px; left: 18px; width: 64px; height: 20px; border-radius: 2px;
+  background: color-mix(in srgb, var(--tape) 78%, transparent); transform: rotate(-4deg); pointer-events: none;
+}
+.stack > .card:nth-child(even)::before, .cols > .card:nth-child(even)::before {
+  left: auto; right: 18px; transform: rotate(5deg); background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+@media (min-width: 900px) { .card { background: #FFFDF8; } } /* 書皮內頁上的紙片稍微亮一點，才分得出層次 */
+.greet { background: var(--accent-soft); }
+.card h2 { font-weight: 400; }
+
+/* 數字磚：便利貼 */
+.tile { border: 0; border-radius: 2px; background: var(--note-yellow); box-shadow: 0 2px 6px rgb(70 50 20 / .12); }
+.tile:nth-child(4n+1) { transform: rotate(-1.2deg); }
+.tile:nth-child(4n+2) { background: var(--note-pink); transform: rotate(1deg); }
+.tile:nth-child(4n+3) { background: var(--note-mint); transform: rotate(.8deg); }
+.tile:nth-child(4n+4) { background: var(--note-blue); transform: rotate(-.8deg); }
+.term { background: var(--note-yellow); border-radius: 2px; }
+.term:nth-child(even) { background: var(--note-mint); }
+
+/* 按鈕：主要＝墨藍實心；次要＝米白描邊；危險＝磚紅描邊 */
+.btn { background: var(--surface); border: 1.5px solid #B9A785; color: var(--ink); font-family: var(--font-hand); font-weight: 400; letter-spacing: .02em; }
+.btn:hover { border-color: var(--ink); }
+.btn--primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn--danger { background: var(--surface); border: 2px solid #A8432D; color: #8A2C1C; }
+.btn--danger:hover { background: #FBEDEA; border-color: #8A2C1C; }
+.seg { border-color: var(--ink); }
+
+/* 輸入欄、下拉：米白底細框；錯誤時紅筆圈起（另有文字訊息） */
+.input { background: #FFFDF7; border: 1.5px solid var(--field-line); border-radius: 6px; }
+.input:focus-visible { border-color: var(--ink); }
+.input[aria-invalid='true'] {
+  border: 2px solid #B03A22; border-radius: 10px 14px 9px 13px / 13px 9px 14px 10px;
+  box-shadow: 0 0 0 3px rgb(176 58 34 / .14);
+}
+.field > label, .field > legend { font-family: var(--font-hand); font-weight: 400; font-size: .95rem; }
+
+/* 表格：帳本橫線與虛線分隔 */
+.score-table th { border-bottom: 1.5px solid #B9A785; font-family: var(--font-hand); font-weight: 400; }
+.score-table td { border-bottom: 1px dashed var(--ledger-line); }
+.admin-list__item, .upload-item { border-bottom: 1px dashed var(--ledger-line); }
+
+/* 標籤、篩選：便利貼色塊 */
+.chip { border: 0; border-radius: 4px; background: var(--note-yellow); box-shadow: 0 1px 3px rgb(70 50 20 / .12); font-family: var(--font-hand); }
+.chips .chip:nth-child(5n+2) { background: var(--note-pink); }
+.chips .chip:nth-child(5n+3) { background: var(--note-mint); }
+.chips .chip:nth-child(5n+4) { background: var(--note-blue); }
+.chips .chip:nth-child(5n+5) { background: var(--note-lilac); }
+.chip[aria-pressed='true'] { background: var(--note-yellow); color: var(--ink); outline: 2.5px solid var(--ink); outline-offset: 1px; }
+.chips .chip[aria-pressed='true']:nth-child(n) { color: var(--ink); }
+.tag { border-radius: 4px; }
+
+/* 對話框：夾著迴紋針的便條紙 */
+.dlg { border: 0; border-radius: 4px; background: #FFFDF5; box-shadow: 0 12px 32px rgb(46 42 51 / .28); }
+.dlg::before {
+  content: ''; position: absolute; top: 6px; right: 18px; width: 18px; height: 38px; pointer-events: none;  /* 迴紋針放在框內，不影響對話框捲動 */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 46'%3E%3Cpath d='M15 14v20a4 4 0 0 1-8 0V8a6 6 0 0 1 12 0v26a8 8 0 0 1-16 0V14' fill='none' stroke='%237E8A96' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.dlg.lightbox::before { content: none; }  /* 放大檢視維持深色乾淨畫面 */
+
+/* 提示與警示：便利貼 */
+.msg { border-radius: 2px; border: 0; box-shadow: 0 1px 4px rgb(70 50 20 / .12); }
+.msg--ok { background: var(--note-mint); color: #1E5E41; }
+.msg--error { background: var(--note-pink); color: #8A2C1C; border-left: 4px solid #B03A22; }
+.note-box, .admin-notice { background: var(--note-yellow); border-radius: 2px; box-shadow: 0 1px 4px rgb(70 50 20 / .12); }
+.admin-notice { padding: 10px 14px; }
+
+/* 圖表：方格紙底、手繪感圖框；數字與線條不做抖動 */
+.chart-box {
+  background:
+    linear-gradient(#E7EEF2 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, #E7EEF2 1px, transparent 1px) 0 0 / 14px 14px,
+    #fff;
+  border: 1.5px solid #CFDBE2; border-radius: 4px;
+}
+
+/* 空狀態、上傳區：虛線框在紙上 */
+.empty, #matThumbsEmpty, .drop, .dropzone { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+/* 學習資料：縮圖像拍立得 */
+.thumb__btn { border: 0; border-radius: 2px; background: #fff; padding: 6px 6px 8px; box-shadow: 0 2px 8px rgb(70 50 20 / .14); }
+.thumb__btn:hover { box-shadow: 0 3px 12px rgb(70 50 20 / .22); }
+.thumb__btn img, .thumb__missing { border-radius: 1px; }
+.cat-tile, .subfolder { border: 0; box-shadow: 0 2px 6px rgb(70 50 20 / .1); }
+.menu { background: #FFFDF5; }
+
+/* 家長端索引：目前項目是磚紅色標籤 */
+.admin-nav a[aria-current='page'] { background: var(--cover); color: #fff; border-color: var(--cover); }
+
+/* 家長端分數、名次：數字置中（使用者看模擬後的要求） */
+#subjectInputs .input, #rankValue, #rankTotal { text-align: center; font-family: var(--font-hand); font-size: 1.15rem; }
