@@ -264,11 +264,10 @@ function initRoomEggs() {
   const room = document.querySelector('.room');
   room.closest('.room-wrap').dataset.season = seasonDecor(new Date().getMonth() + 1) ?? '';
 
-  // 點窗戶 3 下：白天、傍晚飛過小鳥，晚上劃過流星
+  // 點窗戶 1 下：白天、傍晚飛過小鳥，晚上劃過流星；效果還在播的時候再點不重複觸發
   const sky = document.getElementById('roomSky');
-  const windowTaps = tapCounter(3, 1500);
   document.getElementById('windowBtn').addEventListener('click', () => {
-    if (!windowTaps()) return;
+    if (sky.childElementCount) return;
     if (document.body.dataset.time === 'night') spawnFx(sky, 'sky-meteor', 1300);
     else { spawnFx(sky, 'sky-bird', 3200); spawnFx(sky, 'sky-bird sky-bird--2', 3200); }
   });

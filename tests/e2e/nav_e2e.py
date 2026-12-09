@@ -110,14 +110,40 @@ with sync_playwright() as p:
     before = pg.evaluate('document.body.dataset.time'); pg.click('#lampBtn')
     ok('書房：拉吊燈切換日夜', pg.evaluate('document.body.dataset.time') != before)
     # 第 4 批：彩蛋（純前端、不記次數）
+    ok('書房：書房與快捷列 touch-action 為 manipulation（連點不雙擊縮放）',
+       pg.evaluate("[...document.querySelectorAll('.room-wrap, .dock')].map((e) => getComputedStyle(e).touchAction).join()") == 'manipulation,manipulation')
+    sky_fx = lambda tm: '#roomSky .sky-meteor' if tm == 'night' else '#roomSky .sky-bird'
     t = pg.evaluate('document.body.dataset.time')
-    pg.click('#windowBtn'); pg.click('#windowBtn')
-    none_yet = pg.locator('#roomSky > *').count() == 0
     pg.click('#windowBtn')
-    ok('彩蛋：點窗戶 3 下才出現' + ('流星' if t == 'night' else '小鳥'), none_yet and pg.locator('#roomSky .sky-meteor' if t == 'night' else '#roomSky .sky-bird').count() >= 1)
-    pg.click('#lampBtn'); t2 = pg.evaluate('document.body.dataset.time')
+    n1 = pg.locator('#roomSky > *').count()
+    ok('彩蛋：點窗戶 1 下就出現' + ('流星' if t == 'night' else '小鳥'), n1 >= 1 and pg.locator(sky_fx(t)).count() >= 1)
     for _ in range(3): pg.click('#windowBtn')
-    ok('彩蛋：切換日夜後換成' + ('流星' if t2 == 'night' else '小鳥'), pg.locator('#roomSky .sky-meteor' if t2 == 'night' else '#roomSky .sky-bird').count() >= 1)
+    ok('彩蛋：播放中連點窗戶不重複出現', pg.locator('#roomSky > *').count() == n1)
+    pg.wait_for_function("document.querySelectorAll('#roomSky > *').length === 0", timeout=4000)
+    pg.click('#lampBtn'); t2 = pg.evaluate('document.body.dataset.time')
+    pg.click('#windowBtn')
+    ok('彩蛋：切換日夜後換成' + ('流星' if t2 == 'night' else '小鳥'), pg.locator(sky_fx(t2)).count() >= 1)
+    pg.wait_for_function("document.querySelectorAll('#roomSky > *').length === 0", timeout=4000)
+    # 傍晚（只能從時間進入）也是小鳥
+    pg.evaluate("document.body.dataset.time = 'evening'"); pg.click('#windowBtn')
+    ok('彩蛋：傍晚點窗戶 1 下出現小鳥', pg.locator('#roomSky .sky-bird').count() == 2 and pg.locator('#roomSky .sky-meteor').count() == 0)
+    pg.wait_for_function("document.querySelectorAll('#roomSky > *').length === 0", timeout=4000)
+    # 流星：暫停動畫抽 3 個時間點，往左下移動，亮端（頭）在左下
+    pg.evaluate("document.body.dataset.time = 'night'"); pg.click('#windowBtn')
+    pts = pg.evaluate("""() => {
+      const m = document.querySelector('#roomSky .sky-meteor'); const a = m.getAnimations()[0]; a.pause();
+      return [100, 500, 900].map((t) => { a.currentTime = t; const r = m.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    }""")
+    bg = pg.evaluate("getComputedStyle(document.querySelector('#roomSky .sky-meteor')).backgroundImage")
+    head_left = bg.index('0.95') < bg.index(', rgba(255, 250, 220, 0)') if ', rgba(255, 250, 220, 0)' in bg else False
+    ok('彩蛋：流星由右上往左下（x 遞減、y 遞增），亮端在前', pts[0][0] > pts[1][0] > pts[2][0] and pts[0][1] < pts[1][1] < pts[2][1] and head_left, f'{pts} {bg}')
+    pg.evaluate("document.querySelector('#roomSky .sky-meteor').getAnimations()[0].finish()")
+    pg.evaluate(f"document.body.dataset.time = '{t2}'")
+    pg.wait_for_function("document.querySelectorAll('#roomSky > *').length === 0", timeout=4000)
+    pg.emulate_media(reduced_motion='reduce'); pg.click('#windowBtn')
+    ok('彩蛋：減少動態效果時窗外不播動畫', pg.evaluate("[...document.querySelectorAll('#roomSky > *')].every((e) => getComputedStyle(e).display === 'none')"))
+    pg.emulate_media(reduced_motion='no-preference')
+    pg.wait_for_function("document.querySelectorAll('#roomSky > *').length === 0", timeout=4000)
     pg.click('#plantBtn')
     ok('彩蛋：點盆栽，葉子抖動並掉一片葉子', pg.locator('#plantSway.is-shaking').count() == 1 and pg.locator('.room .leaf-fall').count() == 1)
     pg.wait_for_timeout(3400)
