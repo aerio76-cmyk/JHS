@@ -1,0 +1,2 @@
+# Supabase anon（公開）金鑰，設計上就放在前端；權限靠 RLS 控制（2026-12-18 確認 role=anon）
+js/config.js:jwt:6
