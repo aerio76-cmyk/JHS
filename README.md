@@ -187,6 +187,17 @@ JHS/                    # 省略規劃書、交接檔等協作文件
     └── patches/          # 既有資料庫的變更（依日期執行）
 ```
 
+## 開發規則（只適用本專案）
+
+規格以根目錄最新版規劃書為準；交接檔的位置與封存方式見規劃書第七節。
+
+- **比較與文案**：一律「跟自己比」，不用「退步」「差」等負面詞；`js/stats.js` 的判定門檻不改。
+- **公開內容**：公開頁只顯示英文名與成績，不得出現真實姓名、學校、班級。文件不寫登入設定現況、弱點細節、帳號或 email，安全相關只寫「建議設定」。
+- **架構**：不新增後端，不引入打包工具或框架；新增資料表或 Storage bucket 前先取得使用者同意。
+- **正式資料庫**：變更一律由使用者在 Supabase SQL Editor 手動執行。Claude Code 只能用 `.env.test`（不進版控）的連線做唯讀查詢，或在單一 transaction 內試跑並一定 rollback；不使用 Personal Access Token 或 service_role key。
+- **排程**：`.github/workflows/supabase-keepalive.yml` 必須留在 `main`（排程只在預設分支執行）。
+- **版控**：未經使用者明確同意，不 commit、不 push。
+
 ## 設計模擬圖
 
 Phase 0 的靜態模擬圖（假資料）不放在上線的網站裡，保存在 git tag `phase0-mockups`（學習資料庫的在 `phase0-materials-mockups`）：
