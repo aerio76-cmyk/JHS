@@ -37,6 +37,25 @@
     <div class="actions load-actions" id="loadActions" hidden><button class="btn btn--primary" type="button" id="reloadBtn">重新整理</button></div>
     <p class="load-msg" id="loadMsg" role="status">載入中…</p>
 
+    <!-- 全站通用密碼（js/gate.js）：通過後才載入成績 -->
+    <section class="card login-card" id="gate" aria-labelledby="loginTitle" hidden>
+      <img class="login-art" src="assets/journal/state-locked.webp" alt="" width="320" height="240" decoding="async" />
+      <h1 id="loginTitle">請輸入密碼</h1>
+      <p>輸入家長給你的密碼，就能打開成長記錄本和學習資料庫。</p>
+      <form id="loginForm" novalidate>
+        <p class="msg msg--error" id="loginError" role="alert"></p>
+        <div class="field">
+          <label for="loginPw">密碼</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="loginPw" autocomplete="current-password" />
+            <button class="btn" type="button" id="pwToggle" aria-pressed="false" aria-controls="loginPw">顯示密碼</button>
+          </div>
+        </div>
+        <button class="btn btn--primary" type="submit" id="loginBtn">進入</button>
+      </form>
+      <p class="hint">忘記密碼請問家長。輸入一次後，這台裝置通常不用再輸入。</p>
+    </section>
+
     <!-- 首頁：水彩書房（座標都在 style.css，以房間圖 756×1311 為基準） -->
     <section class="view room-wrap" data-view="home" aria-labelledby="homeTitle" hidden>
       <h1 class="visually-hidden" id="homeTitle">首頁</h1>
@@ -209,6 +228,7 @@
   <script src="js/siteNav.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabaseClient.js" defer></script>
+  <script src="js/gate.js" defer></script>
   <script src="js/stats.js" defer></script>
   <script src="js/milestones.js" defer></script>
   <script src="js/dashboard.js" defer></script>

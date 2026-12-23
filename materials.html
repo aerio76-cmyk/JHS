@@ -44,17 +44,13 @@
     </div>
     <div class="actions retry-box" id="retryBox" hidden><button class="btn btn--primary" type="button" id="retryBtn">重新整理</button><a class="btn btn--icon" href="index.html"><img src="assets/materials-icons/back.svg" alt="" width="24" height="24" /><span>回成長記錄本</span></a></div>
 
-    <!-- 觀看登入（帳號＋密碼；網站不提供註冊與重設密碼） -->
+    <!-- 全站通用密碼（js/gate.js）：在首頁輸入過就不會出現；直接開這一頁時才需要 -->
     <section class="card login-card" data-view="login" aria-labelledby="loginTitle" hidden>
       <img class="login-art" src="assets/journal/state-locked.webp" alt="" width="320" height="240" decoding="async" />
-      <h1 id="loginTitle">觀看登入</h1>
-      <p>請用家長給你的觀看帳號登入。這個帳號只能看資料，不能修改。</p>
+      <h1 id="loginTitle">請輸入密碼</h1>
+      <p>跟成長記錄本是同一組密碼。</p>
       <form id="loginForm" novalidate>
         <p class="msg msg--error" id="loginError" role="alert"></p>
-        <div class="field">
-          <label for="loginEmail">帳號（Email）</label>
-          <input class="input" type="email" id="loginEmail" autocomplete="username" inputmode="email" spellcheck="false" autocapitalize="off" />
-        </div>
         <div class="field">
           <label for="loginPw">密碼</label>
           <div class="pw-wrap">
@@ -62,9 +58,9 @@
             <button class="btn" type="button" id="pwToggle" aria-pressed="false" aria-controls="loginPw">顯示密碼</button>
           </div>
         </div>
-        <button class="btn btn--primary" type="submit" id="loginBtn">登入</button>
+        <button class="btn btn--primary" type="submit" id="loginBtn">進入</button>
       </form>
-      <p class="hint">忘記密碼請問家長；這裡沒有註冊與重設密碼的功能。登入後這台裝置會一直保持登入，直到按「登出」。</p>
+      <p class="hint">忘記密碼請問家長。輸入一次後，這台裝置通常不用再輸入。</p>
       <a class="btn btn--icon" href="index.html"><img src="assets/materials-icons/back.svg" alt="" width="24" height="24" /><span>回成長記錄本</span></a>
     </section>
 
@@ -72,8 +68,8 @@
     <section class="card login-card" data-view="noaccess" aria-labelledby="noAccessTitle" hidden>
       <img class="login-art" src="assets/journal/state-locked.webp" alt="" width="320" height="240" decoding="async" />
       <h1 id="noAccessTitle">這個帳號不能看學習資料</h1>
-      <p>請登出後，改用家長給你的觀看帳號登入。</p>
-      <button class="btn btn--primary" type="button" id="noAccessLogout">登出，改用觀看帳號</button>
+      <p>請登出後，改用家長給你的密碼進入。</p>
+      <button class="btn btn--primary" type="button" id="noAccessLogout">登出，改用密碼進入</button>
       <a class="btn btn--icon" href="index.html"><img src="assets/materials-icons/back.svg" alt="" width="24" height="24" /><span>回成長記錄本</span></a>
     </section>
 
@@ -160,6 +156,7 @@
   <script src="js/config.js" defer></script>
   <script src="js/supabaseClient.js" defer></script>
   <script src="js/backupLogic.js" defer></script>
+  <script src="js/gate.js" defer></script>
   <script src="js/materialsLogic.js" defer></script>
   <script src="js/materialsView.js" defer></script>
 </body>

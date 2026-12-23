@@ -59,17 +59,17 @@ with sync_playwright() as p:
         def strip_sri(route):
             resp = route.fetch()
             route.fulfill(response=resp, body=re.sub(r'\s+integrity="[^"]+"', '', resp.text()))
-        pg.route('**/materials.html*', strip_sri)
+        pg.route(re.compile(r'.*/(index|materials)\.html.*'), strip_sri)
         pg.route('**/*.supabase.co/**', lambda r: (real.append(r.request.url), r.abort()))
         pg.goto(url)
         return ctx, pg, errs, real
 
-    def login(pg, email='viewer@example.test', pw='correct-horse-battery'):
-        pg.fill('#loginEmail', email); pg.fill('#loginPw', pw); pg.click('#loginBtn')
+    def login(pg, pw='correct-horse-battery'):
+        pg.fill('#loginPw', pw); pg.click('#loginBtn')
 
     ctx, pg, errs, real = new_page()
     pg.wait_for_selector('[data-view="login"]:not([hidden])')
-    ok('未登入時顯示觀看登入', pg.locator('#loginTitle').inner_text() == '觀看登入' and pg.locator('#who').is_hidden())
+    ok('未登入時顯示密碼畫面，只有一個輸入欄', pg.locator('#loginTitle').inner_text() == '請輸入密碼' and pg.locator('#loginForm input').count() == 1 and pg.locator('#who').is_hidden())
     ok('沒有 Google 登入按鈕', pg.locator('text=Google').count() == 0)
     pg.evaluate(SEED)
     pg.screenshot(path=str(OUT / 'p3-01-login_820.png'))
@@ -79,17 +79,14 @@ with sync_playwright() as p:
     ok('顯示密碼切換（文字固定、用 aria-pressed）', pg.locator('#loginPw').get_attribute('type') == 'text' and pg.locator('#pwToggle').get_attribute('aria-pressed') == 'true' and pg.locator('#pwToggle').inner_text() == '顯示密碼')
     pg.click('#pwToggle')
     # 空白
-    pg.fill('#loginEmail', ''); pg.fill('#loginPw', ''); pg.click('#loginBtn')
-    ok('沒填就送出：提示輸入帳密', pg.locator('#loginError').inner_text() == '請輸入帳號和密碼。')
+    pg.fill('#loginPw', ''); pg.click('#loginBtn')
+    ok('沒填就送出：提示輸入密碼', pg.locator('#loginError').inner_text() == '請輸入密碼。')
     # 密碼錯
     login(pg, pw='wrong')
-    pg.wait_for_function("document.getElementById('loginError').textContent.length > 0 && document.getElementById('loginError').textContent !== '請輸入帳號和密碼。'")
+    pg.wait_for_function("document.getElementById('loginError').textContent.length > 0 && document.getElementById('loginError').textContent !== '請輸入密碼。'")
     msg = pg.locator('#loginError').inner_text()
-    ok('密碼錯：固定中文訊息、不顯示伺服器原文', msg == '帳號或密碼不正確，請再試一次。' and '<script>' not in pg.content().split('</head>')[1].split('<script')[0], msg)
+    ok('密碼錯：固定中文訊息、不顯示伺服器原文', msg == '密碼不正確，請再試一次。' and '<script>' not in pg.content().split('</head>')[1].split('<script')[0], msg)
     ok('密碼錯：密碼欄標示錯誤並連到訊息', pg.locator('#loginPw').get_attribute('aria-invalid') == 'true' and pg.locator('#loginPw').get_attribute('aria-describedby') == 'loginError')
-    login(pg, email='nobody@example.test', pw='x')
-    pg.wait_for_timeout(200)
-    ok('帳號不存在：同一句訊息（不透露帳號是否存在）', pg.locator('#loginError').inner_text() == '帳號或密碼不正確，請再試一次。')
     pg.evaluate('window.__fail.rateLimit = 1')
     login(pg)
     pg.wait_for_function("document.getElementById('loginError').textContent.includes('太多')")
@@ -98,7 +95,7 @@ with sync_playwright() as p:
     # 登入成功
     login(pg)
     pg.wait_for_selector('[data-view="home"]:not([hidden])')
-    ok('登入成功：顯示首頁與登出鈕，標示觀看帳號', pg.locator('#who').is_visible() and pg.locator('#whoLabel').inner_text() == '觀看帳號')
+    ok('登入成功：顯示首頁與登出鈕，標示已用密碼進入', pg.locator('#who').is_visible() and pg.locator('#whoLabel').inner_text() == '已用密碼進入')
     ok('登入後清空密碼欄', pg.locator('#loginPw').input_value() == '')
     ok('登入後焦點移到首頁標題（不留在已隱藏的登入按鈕）', pg.evaluate("document.activeElement.textContent") == '學習資料庫')
     tiles = pg.locator('.cat-tile').all_inner_texts()
@@ -242,10 +239,10 @@ with sync_playwright() as p:
     pg.wait_for_selector('[data-view="home"]:not([hidden])')
     ok('按重新整理後正常進入', True)
     pg.click('#logoutBtn'); pg.wait_for_selector('[data-view="login"]:not([hidden])')
-    ok('登出回到登入畫面、焦點在帳號欄', pg.evaluate("document.activeElement.id") == 'loginEmail' and pg.locator('#who').is_hidden())
+    ok('登出回到登入畫面、焦點在密碼欄', pg.evaluate("document.activeElement.id") == 'loginPw' and pg.locator('#who').is_hidden())
 
     # 不是觀看帳號
-    login(pg, email='other@example.test')
+    login(pg, pw='not-a-viewer')
     pg.wait_for_selector('[data-view="noaccess"]:not([hidden])')
     ok('其他已登入帳號：顯示「不能看學習資料」與登出鈕', pg.locator('#noAccessTitle').is_visible())
     ok('沒有 JS 錯誤', not errs, ' | '.join(errs[:3]))
@@ -299,13 +296,48 @@ with sync_playwright() as p:
     ok('正式 CSP 下登入、縮圖、放大都沒有違規或錯誤', not errs, ' | '.join(errs[:3]))
     ctx.close()
 
-    # 被別的網站用框架嵌入：兩頁都要是空白
+    # index.html：全站通用密碼
+    IDX = f'http://127.0.0.1:{PORT}/index.html'
+    for w, csp in ((360, False), (820, False), (1280, False), (1280, True)):
+        tag = f'首頁密碼 {w}px' + ('（正式 CSP）' if csp else '')
+        ctx, pg, errs, real = new_page(w, 800, csp=csp, url=IDX + '?fake=anon')
+        pg.wait_for_selector('#gate:not([hidden])')
+        ok(f'{tag}：只看得到密碼畫面與家長登入，沒有房間、快捷列', pg.locator('.view:not([hidden])').count() == 0 and pg.locator('.dock').is_hidden() and pg.locator('.site-footer a').is_visible() and pg.locator('#loginForm input').count() == 1)
+        ok(f'{tag}：沒有登入時不查任何資料表', pg.evaluate('window.__fake.log.length') == 0)
+        ok(f'{tag}：沒有橫向捲動、按鈕 ≥ 44 px', pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0 and all(pg.locator(x).bounding_box()['height'] >= 44 for x in ('#loginBtn', '#pwToggle', '#loginPw')))
+        pg.screenshot(path=str(OUT / f'gate_{w}.png'))
+        login(pg, pw='wrong')
+        pg.wait_for_selector('#loginPw[aria-invalid=true]')
+        ok(f'{tag}：密碼錯，留在密碼畫面', pg.locator('#loginError').inner_text() == '密碼不正確，請再試一次。' and pg.locator('#gate').is_visible())
+        login(pg)
+        pg.wait_for_selector('[data-view="home"]:not([hidden])')
+        ok(f'{tag}：密碼對，進入書房、快捷列出現、密碼欄清空', pg.locator('#gate').is_hidden() and pg.locator('.dock').is_visible() and pg.locator('#loginPw').input_value() == '')
+        ok(f'{tag}：焦點移到首頁標題', pg.evaluate("document.activeElement.id") == 'homeTitle')
+        pg.evaluate("location.hash = '#/history'"); pg.wait_for_selector('[data-view="history"]:not([hidden])')
+        ok(f'{tag}：看得到成績紀錄', '82' in pg.locator('#historyBody').inner_text())
+        pg.evaluate('window.__signOutElsewhere()')
+        pg.wait_for_selector('#gate:not([hidden])')
+        ok(f'{tag}：在別處登出後回到密碼畫面，畫面上沒有成績', pg.locator('#historyBody').inner_text() == '')
+        ok(f'{tag}：沒有 JS 錯誤、沒有連到真的 Supabase', not errs and not real, ' | '.join(errs[:3]))
+        ctx.close()
+    ctx, pg, errs, real = new_page(url=IDX + '?fake=other')
+    pg.wait_for_selector('#gate:not([hidden])')
+    ok('首頁：沒有權限的帳號看到密碼畫面與說明', '不能看成績' in pg.locator('#loginError').inner_text())
+    login(pg); pg.wait_for_selector('[data-view="home"]:not([hidden])')
+    ok('首頁：輸入密碼後改用觀看身分進入', True)
+    ctx.close()
+    ctx, pg, errs, real = new_page(url=IDX)
+    pg.wait_for_selector('[data-view="home"]:not([hidden])')
+    ok('首頁：家長 Google 登入中不用再輸入密碼', pg.locator('#gate').is_hidden())
+    ctx.close()
+
+    # 被別的網站用框架嵌入：三頁都要是空白
     ctx, pg, errs, real = new_page(url=f'http://127.0.0.1:{PORT}/index.html')
-    pg.set_content('<iframe src="http://127.0.0.1:%d/materials.html?fake=anon" width="800" height="600"></iframe><iframe src="http://127.0.0.1:%d/entry.html" width="800" height="600"></iframe>' % (PORT, PORT))
+    pg.set_content('<iframe src="http://127.0.0.1:%d/materials.html?fake=anon" width="800" height="600"></iframe><iframe src="http://127.0.0.1:%d/entry.html" width="800" height="600"></iframe><iframe src="http://127.0.0.1:%d/index.html" width="800" height="600"></iframe>' % (PORT, PORT, PORT))
     pg.wait_for_timeout(2500)
     frames = [f for f in pg.frames if f != pg.main_frame]
     blank = [f.evaluate('document.body.children.length') for f in frames]
-    ok('被框架嵌入時 materials.html 與 entry.html 都是空白（防點擊劫持）', len(frames) == 2 and all(n == 0 for n in blank), str(blank))
+    ok('被框架嵌入時 三頁都是空白（防點擊劫持）', len(frames) == 3 and all(n == 0 for n in blank), str(blank))
     ctx.close()
 
     # 管理員在同一台裝置（Google 登入的 session）也能看，但已學會的不出現
@@ -313,7 +345,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     ok('管理員 session：直接進首頁，並顯示醒目的「看完請登出」警示與按鈕', pg.locator('[data-view="home"]').is_visible() and pg.locator('#whoLabel').inner_text() == '家長帳號' and pg.locator('#adminNotice').is_visible() and pg.locator('#adminLogout').is_visible())
     pg.click('#adminLogout'); pg.wait_for_selector('[data-view="login"]:not([hidden])')
-    ok('按警示框的「登出」回到觀看登入、警示消失', pg.locator('#adminNotice').is_hidden())
+    ok('按警示框的「登出」回到密碼畫面、警示消失', pg.locator('#adminNotice').is_hidden())
     ctx.close()
     b.close()
 

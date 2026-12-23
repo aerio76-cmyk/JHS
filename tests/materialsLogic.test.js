@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../js/materialsLogic.js');
+const { viewerLoginMessage } = require('../js/gate.js');
 
 const ch = (cp) => String.fromCharCode(cp);
 const ZWSP = ch(0x200b);
@@ -293,13 +294,13 @@ test('formatBytes／uploadSummary', () => {
 
 /* ---------- 孩子端 ---------- */
 test('viewerLoginMessage：固定中文、不區分帳號不存在或密碼錯、不顯示伺服器原文', () => {
-  assert.equal(L.viewerLoginMessage({ code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' }), '帳號或密碼不正確，請再試一次。');
-  assert.equal(L.viewerLoginMessage({ code: 'email_not_confirmed', status: 400 }), '帳號或密碼不正確，請再試一次。', '不透露帳號存在但未確認');
-  assert.equal(L.viewerLoginMessage({ code: 'over_request_rate_limit', status: 429 }), '嘗試次數太多，請過幾分鐘再試。');
-  assert.equal(L.viewerLoginMessage({ message: 'Failed to fetch' }), '無法連線，請確認網路後再試一次。');
-  const odd = L.viewerLoginMessage({ message: '<img src=x onerror=alert(1)>' });
+  assert.equal(viewerLoginMessage({ code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' }), '密碼不正確，請再試一次。');
+  assert.equal(viewerLoginMessage({ code: 'email_not_confirmed', status: 400 }), '密碼不正確，請再試一次。', '不透露帳號存在但未確認');
+  assert.equal(viewerLoginMessage({ code: 'over_request_rate_limit', status: 429 }), '嘗試次數太多，請過幾分鐘再試。');
+  assert.equal(viewerLoginMessage({ message: 'Failed to fetch' }), '無法連線，請確認網路後再試一次。');
+  const odd = viewerLoginMessage({ message: '<img src=x onerror=alert(1)>' });
   assert.equal(odd.includes('<img'), false);
-  assert.equal(L.viewerLoginMessage(null), '');
+  assert.equal(viewerLoginMessage(null), '');
 });
 
 const VIEW_MATS = [
@@ -331,8 +332,8 @@ test('deepMaterialCount／visibleSubfolders：孩子端隱藏沒有圖片的子�
 });
 
 test('viewerLoginMessage：iPad Safari 的網路錯誤（Load failed、status 0）', () => {
-  assert.equal(L.viewerLoginMessage({ message: 'Load failed', status: 0 }), '無法連線，請確認網路後再試一次。');
-  assert.equal(L.viewerLoginMessage({ name: 'AuthRetryableFetchError', message: 'x' }), '無法連線，請確認網路後再試一次。');
+  assert.equal(viewerLoginMessage({ message: 'Load failed', status: 0 }), '無法連線，請確認網路後再試一次。');
+  assert.equal(viewerLoginMessage({ name: 'AuthRetryableFetchError', message: 'x' }), '無法連線，請確認網路後再試一次。');
 });
 
 test('searchMaterials：全形空白也當關鍵字分隔', () => {
