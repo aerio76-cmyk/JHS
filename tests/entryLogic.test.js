@@ -549,3 +549,24 @@ test('authErrorMessage：不會把網址裡的文字顯示在畫面上', () => {
   const info = parseAuthRedirectError(`?error=${encodeURIComponent(evil)}&error_description=${encodeURIComponent(evil)}`, '');
   assert.ok(!authErrorMessage(info).includes('img'));
 });
+
+// ---------- 目標分數、考後備註（2026-12-23） ----------
+const { buildGoals, validateNote } = require('../js/entryLogic.js');
+const GOAL_FIELDS = [{ code: 'average', display_name: '平均' }, { code: 'math', display_name: '數學' }];
+
+test('buildGoals：空白不設目標、0 是有效目標、錯誤帶欄位名稱', () => {
+  assert.deepEqual(buildGoals({ average: ' 85.5 ', math: '' }, GOAL_FIELDS), { goals: { average: 85.5 }, errors: [] });
+  assert.deepEqual(buildGoals({ average: '0' }, GOAL_FIELDS).goals, { average: 0 });
+  assert.deepEqual(buildGoals({}, GOAL_FIELDS), { goals: {}, errors: [] });
+  const { errors } = buildGoals({ average: '101', math: 'x' }, GOAL_FIELDS);
+  assert.deepEqual(errors.map((e) => e.code), ['average', 'math']);
+  assert.match(errors[0].message, /^平均：/);
+});
+
+test('validateNote：去頭尾空白、換行統一、500 字上限、拒絕控制字元', () => {
+  assert.deepEqual(validateNote('  a\r\nb\rc \n'), { ok: true, value: 'a\nb\nc' });
+  assert.deepEqual(validateNote(null), { ok: true, value: '' });
+  assert.equal(validateNote('字'.repeat(500)).ok, true);
+  assert.equal(validateNote('字'.repeat(501)).ok, false);
+  assert.equal(validateNote('a\u0000b').ok, false);
+});

@@ -1,4 +1,4 @@
-// index.html 主要邏輯：讀資料 → hash route（#/home 書房、#/journal 打開手帳、#/growth、#/map、#/history、#/exam/g-s-e）→ 畫出各頁。
+// index.html 主要邏輯：讀資料 → hash route（#/home 書房、#/journal 打開手帳、#/growth、#/map、#/history、#/exam/g-s-e、#/report 列印版成長報告）→ 畫出各頁。
 // 計算都在 stats.js / milestones.js；這裡只負責 DOM。
 // 安全：學生名、小語等資料庫字串一律用 textContent 輸出，不用 innerHTML。
 
@@ -20,6 +20,9 @@ const state = {
   examScores: [],
   rankings: [],
   quotes: [],
+  notes: null, // 考後備註：null＝沒登入或讀不到；陣列＝有讀取權限
+  notesReady: false,
+  printNotes: true,
   studentId: null,
   subject: null,
   charts: [],
@@ -88,7 +91,7 @@ async function loadAll() {
     return req;
   };
   const [students, subjects, scores, rankings, quotes] = await Promise.all([
-    q('students', 'id, name, theme_color, enrolled_year', 'enrolled_year'),
+    q('students', '*', 'enrolled_year'), // 用 *：goals 欄位還沒建立的資料庫也不會讀取失敗
     q('subjects', 'code, display_name, sort_order', 'sort_order'),
     q('exam_scores', 'student_id, grade, semester, exam_type, subject, score'),
     q('exam_rankings', 'student_id, grade, semester, exam_type, rank, total_students'),
@@ -104,6 +107,23 @@ async function loadAll() {
   state.quotes = quotes.data;
 }
 
+// 考後備註要登入（家長或觀看帳號）才讀得到；沒登入就不發請求。
+// 不擋第一次繪製：讀到後再重畫有用到的頁面
+async function loadNotes() {
+  try {
+    const { data: { session } } = await sbClient.auth.getSession();
+    if (session) {
+      const { data, error } = await sbClient.from('exam_notes').select('student_id, grade, semester, exam_type, content');
+      if (error) throw error;
+      state.notes = data;
+    }
+  } catch (error) {
+    console.warn('考後備註讀取略過', error); // 只是少了備註，其他頁面照常
+  }
+  state.notesReady = true;
+  if (['exam', 'report'].includes(route().name)) render();
+}
+
 function student() {
   return state.students.find((s) => s.id === state.studentId);
 }
@@ -112,7 +132,9 @@ function studentData() {
   const examScores = state.examScores.filter((r) => r.student_id === state.studentId);
   const rankings = state.rankings.filter((r) => r.student_id === state.studentId);
   const sittings = buildSittings(examScores);
-  return { examScores, rankings, sittings, milestones: computeMilestones(sittings, rankings, state.subjects) };
+  const notes = (state.notes ?? []).filter((n) => n.student_id === state.studentId).sort((a, b) => sittingOrder(a) - sittingOrder(b));
+  const goals = cleanGoals(student().goals, state.subjects);
+  return { examScores, rankings, sittings, notes, goals, milestones: computeMilestones(sittings, rankings, state.subjects) };
 }
 
 function homeQuoteFor(category) {
@@ -519,9 +541,22 @@ function showEmptyChart(card, title, body) {
   card.append(emptyBlock(title, body));
 }
 
+// 目標線：水平虛線，放在主線後面；沒設目標就不加
+function goalDatasets(goal) {
+  if (goal == null) return [];
+  return [{ label: '目標', data: ALL_SLOTS.map(() => goal), borderColor: '#6B5B3E', borderWidth: 2, borderDash: [8, 6], pointRadius: 0, pointHoverRadius: 0, order: 1 }];
+}
+
+function goalLine(goal, latest) {
+  if (goal == null) return null;
+  return el('p', { class: 'goal-note' }, el('span', { class: 'goal-note__line', 'aria-hidden': 'true' }), goalText(goal, latest));
+}
+
+const latestScoreOf = (sittings, code) => sittings.filter((s) => s.scores[code] != null).at(-1)?.scores[code];
+
 function resetCard(id) {
   const card = document.getElementById(id);
-  card.querySelectorAll('.empty, .chart-data').forEach((n) => n.remove());
+  card.querySelectorAll('.empty, .chart-data, .goal-note').forEach((n) => n.remove());
   card.querySelectorAll('.chart-scroll, .chart-box--radar, .scroll-hint').forEach((n) => (n.hidden = false));
   return card;
 }
@@ -576,7 +611,7 @@ function radarChart(canvas, latest, prev, accent) {
 
 function renderGrowth(d) {
   destroyCharts();
-  const { sittings, rankings } = d;
+  const { sittings, rankings, goals } = d;
   const accent = resolvedColor('--accent');
   const accentInk = resolvedColor('--accent-ink');
   const byKey = new Map(sittings.map((s) => [sittingKey(s), s]));
@@ -589,17 +624,17 @@ function renderGrowth(d) {
     const series = ALL_SLOTS.map((s) => (byKey.has(sittingKey(s)) ? round1(byKey.get(sittingKey(s)).average) : null));
     const maxIdx = series.reduce((best, v, i) => (v != null && (best < 0 || v > series[best]) ? i : best), -1);
     const canvas = document.getElementById('avgChart');
-    canvas.setAttribute('aria-label', `平均走勢：最新 ${formatScore(sittings.at(-1).average)} 分，最高 ${formatScore(series[maxIdx])} 分（${slotLongLabel(ALL_SLOTS[maxIdx])}）`);
+    canvas.setAttribute('aria-label', `平均走勢：最新 ${formatScore(sittings.at(-1).average)} 分，最高 ${formatScore(series[maxIdx])} 分（${slotLongLabel(ALL_SLOTS[maxIdx])}）${goals.average == null ? '' : `，目標 ${goals.average} 分`}`);
     state.charts.push(new Chart(canvas, {
       type: 'line',
-      data: { labels: SLOT_LABELS, datasets: [{ data: series, borderColor: accent, backgroundColor: accent, pointBackgroundColor: '#fff', pointBorderWidth: 2.5, pointRadius: 5, borderWidth: 3, tension: 0.35 }] },
+      data: { labels: SLOT_LABELS, datasets: [{ label: '平均', data: series, borderColor: accent, backgroundColor: accent, pointBackgroundColor: '#fff', pointBorderWidth: 2.5, pointRadius: 5, borderWidth: 3, tension: 0.35 }, ...goalDatasets(goals.average)] },
       options: baseOptions({
         plugins: { legend: { display: false }, handNote: sittings.length > 1 ? { index: maxIdx, color: accentInk, label: '最高' } : {} },
         layout: { padding: { top: 28 } },
       }),
       plugins: [handNote],
     }));
-    avgCard.append(chartDataTable('各次段考平均', ['段考', '平均'], sittings.map((s) => [slotLongLabel(s), formatScore(s.average)])));
+    avgCard.append(goalLine(goals.average, sittings.at(-1).average) ?? '', chartDataTable('各次段考平均', ['段考', '平均'], sittings.map((s) => [slotLongLabel(s), formatScore(s.average)])));
   }
 
   // 科目走勢
@@ -622,13 +657,13 @@ function renderGrowth(d) {
     const series = ALL_SLOTS.map((s) => byKey.get(sittingKey(s))?.scores[state.subject] ?? null);
     const canvas = document.getElementById('subjectChart');
     const latestScore = sittings.at(-1).scores[state.subject];
-    canvas.setAttribute('aria-label', `${subjectName(state.subject)}走勢：最新 ${latestScore ?? '未登錄'}`);
+    canvas.setAttribute('aria-label', `${subjectName(state.subject)}走勢：最新 ${latestScore ?? '未登錄'}${goals[state.subject] == null ? '' : `，目標 ${goals[state.subject]} 分`}`);
     state.charts.push(new Chart(canvas, {
       type: 'line',
-      data: { labels: SLOT_LABELS, datasets: [{ data: series, borderColor: accentInk, pointBackgroundColor: '#fff', pointBorderWidth: 2.5, pointRadius: 5, borderWidth: 2.5, tension: 0.35 }] },
+      data: { labels: SLOT_LABELS, datasets: [{ label: subjectName(state.subject), data: series, borderColor: accentInk, pointBackgroundColor: '#fff', pointBorderWidth: 2.5, pointRadius: 5, borderWidth: 2.5, tension: 0.35 }, ...goalDatasets(goals[state.subject])] },
       options: baseOptions(),
     }));
-    subjCard.append(chartDataTable(`${subjectName(state.subject)}各次分數`, ['段考', subjectName(state.subject)],
+    subjCard.append(goalLine(goals[state.subject], latestScoreOf(sittings, state.subject)) ?? '', chartDataTable(`${subjectName(state.subject)}各次分數`, ['段考', subjectName(state.subject)],
       sittings.map((s) => [slotLongLabel(s), s.scores[state.subject] == null ? '未登錄' : String(s.scores[state.subject])])));
   }
 
@@ -837,6 +872,14 @@ function renderExam(d, key, back = examBackTarget(null)) {
   right.append(el('div', { class: 'card' }, el('h2', { text: '給這次的一句話' }),
     el('p', { class: 'bubble', text: quote ? quote.content : INSUFFICIENT_QUOTE })));
 
+  const note = d.notes.find((n) => sittingKey(n) === key);
+  if (note) {
+    right.append(el('div', { class: 'card' }, el('h2', { text: '考後備註' }), el('p', { class: 'exam-note', text: note.content })));
+  } else if (state.notesReady && !state.notes) {
+    right.append(el('div', { class: 'card' }, el('h2', { text: '考後備註' }),
+      el('p', { class: 'hint' }, '備註要登入才看得到。', el('a', { href: 'materials.html', text: '用學習資料庫的帳號登入' }), '後，再回到這裡。')));
+  }
+
   const gained = milestones.filter((m) => sittingKey(m.at) === key);
   const mc = el('div', { class: 'card' }, el('h2', {}, '這次的里程碑', el('small', { text: `${gained.length} 個` })));
   mc.append(gained.length ? milestoneList(gained) : el('p', { class: 'hint', text: '這次沒有新的里程碑，持續記錄就會累積。' }));
@@ -883,8 +926,114 @@ function renderHistory(d) {
   }
 }
 
+/* ================= 列印版成長報告（#/report） ================= */
+// 圖表先畫在畫面外的 canvas 再轉成圖片：列印時不會因為版面寬度改變而變形或變空白
+function chartImage(config, width, height, alt) {
+  const canvas = el('canvas', { width: String(width), height: String(height) });
+  const chart = new Chart(canvas, { ...config, options: { ...config.options, responsive: false, animation: false, devicePixelRatio: 2 } });
+  const src = canvas.toDataURL('image/png');
+  chart.destroy();
+  return el('img', { class: 'report__chart', src, alt, width: String(width), height: String(height) });
+}
+
+function reportLine(series, color, goal, { width, height, rank = false, compact = false }, alt) {
+  const base = baseOptions();
+  base.scales.y.ticks.maxTicksLimit = compact ? 5 : 7;
+  base.scales.y.grace = '12%';
+  if (rank) Object.assign(base.scales.y, { reverse: true });
+  // 小圖只標年級學期，不標第幾次
+  const labels = compact ? SLOT_LABELS.map((l) => l[1]) : SLOT_LABELS;
+  return chartImage({
+    type: 'line',
+    data: { labels, datasets: [{ data: series, borderColor: color, backgroundColor: color, pointBackgroundColor: '#fff', pointBorderWidth: 2, pointRadius: compact ? 3 : 4, borderWidth: 2.5, tension: 0.3, spanGaps: rank }, ...goalDatasets(goal)] },
+    options: base,
+  }, width, height, alt);
+}
+
+function renderReport(d) {
+  const body = document.getElementById('reportBody');
+  const { sittings, rankings, milestones, goals, notes } = d;
+  const s = student();
+  document.getElementById('printBtn').disabled = !sittings.length;
+  document.getElementById('reportNotesToggle').hidden = !notes.length;
+  if (!sittings.length) {
+    body.replaceChildren(emptyBlock('還沒有段考紀錄', '第一次段考登錄後，就能列印成長報告。'));
+    return;
+  }
+  const latest = sittings.at(-1);
+  const prev = sittings.at(-2);
+  const best = sittings.reduce((a, b) => (b.average > a.average ? b : a));
+  const byKey = new Map(sittings.map((x) => [sittingKey(x), x]));
+  const rankByKey = new Map(rankings.map((r) => [sittingKey(r), r]));
+  const accentInk = resolvedColor('--accent-ink');
+  const today = new Date();
+  const section = (title, ...nodes) => el('section', { class: 'report__section' }, el('h3', { text: title }), ...nodes);
+
+  const facts = el('dl', { class: 'report__facts' });
+  const fact = (label, value, note) => facts.append(el('div', {}, el('dt', { text: label }), el('dd', { text: value }), el('dd', { class: 'report__small', text: note })));
+  fact('最新平均', formatScore(latest.average), diffText(latest.average, prev?.average));
+  fact('目前最高平均', formatScore(best.average), slotShortLabel(best));
+  fact('已記錄', `${sittings.length} / 18 次`, `${slotShortLabel(sittings[0])} 起`);
+  fact('平均目標', goals.average == null ? '—' : String(goals.average), goals.average == null ? '還沒設定' : round1(goals.average - round1(latest.average)) > 0 ? `再 ${round1(goals.average - round1(latest.average)).toFixed(1)} 分` : '已經達到');
+
+  const avgImg = reportLine(ALL_SLOTS.map((x) => (byKey.has(sittingKey(x)) ? round1(byKey.get(sittingKey(x)).average) : null)),
+    accentInk, goals.average, { width: 700, height: 185 }, `平均走勢圖，最新 ${formatScore(latest.average)} 分`);
+
+  const minis = el('div', { class: 'report__minis' });
+  const mini = (title, note, img) => minis.append(el('figure', {}, el('figcaption', {}, el('b', { text: title }), ` ${note}`), img));
+  for (const subj of state.subjects) {
+    const last = latestScoreOf(sittings, subj.code);
+    if (last == null) continue;
+    const goal = goals[subj.code];
+    mini(subj.display_name, `最近 ${last}${goal == null ? '' : `・目標 ${goal}`}`,
+      reportLine(ALL_SLOTS.map((x) => byKey.get(sittingKey(x))?.scores[subj.code] ?? null), accentInk, goal, { width: 340, height: 130, compact: true }, `${subj.display_name}走勢圖，最近 ${last} 分`));
+  }
+  const lastRank = [...rankings].sort((a, b) => sittingOrder(a) - sittingOrder(b)).at(-1);
+  if (rankings.length >= 2) {
+    mini('校排名', `最近第 ${lastRank.rank} 名（越上面越前面）`,
+      reportLine(ALL_SLOTS.map((x) => rankByKey.get(sittingKey(x))?.rank ?? null), accentInk, null, { width: 340, height: 130, compact: true, rank: true }, `校排名走勢圖，最近第 ${lastRank.rank} 名`));
+  }
+
+  const head = el('tr', {}, el('th', { scope: 'col', text: '段考' }));
+  for (const subj of state.subjects) head.append(el('th', { scope: 'col', text: subj.display_name }));
+  head.append(el('th', { scope: 'col', text: '平均' }), el('th', { scope: 'col', text: '校排名' }));
+  const tb = el('tbody');
+  for (const x of sittings) {
+    const tr = el('tr', {}, el('th', { scope: 'row', text: slotShortLabel(x) }));
+    for (const subj of state.subjects) tr.append(el('td', { class: 'num', text: x.scores[subj.code] == null ? '—' : String(x.scores[subj.code]) }));
+    const r = rankByKey.get(sittingKey(x));
+    tr.append(el('td', { class: 'num', text: formatScore(x.average) }), el('td', { class: 'num', text: r ? `${r.rank}/${r.total_students}` : '—' }));
+    tb.append(tr);
+  }
+  const table = el('div', { class: 'table-scroll' }, el('table', { class: 'score-table history-table' }, el('thead', {}, head), tb));
+
+  const terms = el('p', { class: 'report__terms', text: termAverages(sittings).map((t) => `${GRADE_LABEL[t.grade]}${t.semester === 1 ? '上' : '下'} ${formatScore(t.average)}${t.count < 3 ? `（${t.count} 次）` : ''}`).join('　') });
+
+  const recent = [...milestones].reverse().slice(0, 8);
+  const ms = el('ul', { class: 'report__list' });
+  for (const m of recent) ms.append(el('li', {}, el('b', { text: m.title }), `　${slotShortLabel(m.at)}・${m.detail}`));
+
+  body.replaceChildren(
+    el('div', { class: 'report__head' }, el('h2', { text: `${s.name} 的成長報告` }),
+      el('p', { class: 'report__small', text: `${slotShortLabel(sittings[0])} 到 ${slotShortLabel(latest)}・製作日期 ${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}・只跟自己比` })),
+    facts,
+    section('平均走勢', el('div', { class: 'table-scroll' }, avgImg)),
+    section('各科走勢', minis),
+    section('各次成績', table),
+    section('學期平均', terms),
+    ...(recent.length ? [section(milestones.length > recent.length ? `里程碑（最近 ${recent.length} 個，共 ${milestones.length} 個）` : '里程碑', ms)] : []));
+  if (goals.average != null || state.subjects.some((x) => goals[x.code] != null)) {
+    body.querySelector('.report__section').append(el('p', { class: 'goal-note' }, el('span', { class: 'goal-note__line', 'aria-hidden': 'true' }), '虛線是自己設定的目標'));
+  }
+  if (notes.length && state.printNotes) {
+    const list = el('ul', { class: 'report__list' });
+    for (const n of notes) list.append(el('li', {}, el('b', { text: slotShortLabel(n) }), el('p', { class: 'exam-note', text: n.content })));
+    body.append(section('考後備註', list));
+  }
+}
+
 /* ================= 路由 ================= */
-const VIEW_TITLE = { home: '首頁', journal: '打開手帳', growth: '成長圖表', map: '學年地圖', history: '歷史紀錄', exam: '段考回顧' };
+const VIEW_TITLE = { home: '首頁', journal: '打開手帳', growth: '成長圖表', map: '學年地圖', history: '歷史紀錄', exam: '段考回顧', report: '成長報告' };
 
 function route() {
   return parseRoute(location.hash, VIEW_TITLE);
@@ -933,9 +1082,11 @@ function renderView() {
     if (a.dataset.route === r.name) a.setAttribute('aria-current', 'page');
     // 段考回顧時，快捷列標示「從哪一頁來」，與返回鈕一致
     else if (r.name === 'exam' && a.dataset.route === back.route) a.setAttribute('aria-current', 'true');
+    else if (r.name === 'report' && a.dataset.route === 'growth') a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   });
-  document.title = `${VIEW_TITLE[r.name]}・成長記錄本`;
+  // 存成 PDF 時，瀏覽器會用頁面標題當預設檔名
+  document.title = `${r.name === 'report' ? `${s.name} 成長報告` : VIEW_TITLE[r.name]}・成長記錄本`;
 
   destroyCharts();
   const d = studentData();
@@ -945,6 +1096,7 @@ function renderView() {
   if (r.name === 'map') renderMap(d);
   if (r.name === 'history') renderHistory(d);
   if (r.name === 'exam') renderExam(d, r.arg, back);
+  if (r.name === 'report') renderReport(d);
 
   // 不把資料字串拼進 CSS 選擇器（科目代碼含引號會讓 querySelector 丟錯）
   if (state.focusKey) [...document.querySelectorAll('[data-focus-key]')].find((n) => n.dataset.focusKey === state.focusKey)?.focus();
@@ -1006,7 +1158,11 @@ async function init() {
     }
   });
 
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('printNotes').addEventListener('change', (e) => { state.printNotes = e.target.checked; render(); });
+
   render();
+  loadNotes();
   document.fonts?.ready.then(() => { if (route().name === 'growth') render(); }); // 字型載入後重畫 canvas 上的手寫字
 }
 

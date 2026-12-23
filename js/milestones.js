@@ -187,6 +187,26 @@ function quoteForSitting(quotes, category, sitting) {
   return pool[sittingOrder(sitting) % pool.length];
 }
 
+// 目標分數（students.goals）：只留 average 與現有科目、0–100 的數字；欄位還不存在或內容不對時當作沒有目標
+function cleanGoals(goals, subjects) {
+  const out = {};
+  if (goals === null || typeof goals !== 'object') return out;
+  for (const key of ['average', ...subjects.map((s) => s.code)]) {
+    const v = Object.prototype.hasOwnProperty.call(goals, key) ? goals[key] : null;
+    if (typeof v === 'number' && v >= 0 && v <= 100) out[key] = v;
+  }
+  return out;
+}
+
+// 目標線的說明文字：只講離自己的目標還有多少，用畫面上顯示的值相減（跟 diffText 一樣）
+function goalText(goal, latest) {
+  if (latest == null) return `目標 ${goal} 分`;
+  const gap = round1(goal - round1(latest));
+  return gap > 0
+    ? `目標 ${goal} 分，最近一次 ${formatScore(latest)} 分，再 ${gap.toFixed(1)} 分就到了`
+    : `目標 ${goal} 分，最近一次 ${formatScore(latest)} 分，已經達到了`;
+}
+
 // 主題色只接受 #RRGGBB（資料庫也有同樣限制，這裡是第二道防線）
 function safeThemeColor(value, fallback) {
   return typeof value === 'string' && /^#[0-9A-Fa-f]{6}$/.test(value) ? value : fallback;
@@ -287,6 +307,7 @@ if (typeof module !== 'undefined') {
     ALL_SLOTS, slotShortLabel, slotLongLabel, round1, formatScore, diffText, rankDeltaText,
     heatLevel, rankChange, computeMilestones, topSubject, highlightSubject, termAverages,
     pickQuote, quoteForSitting, safeThemeColor, AVATAR_PRESETS, avatarSrc,
+    cleanGoals, goalText,
     characterFor, stickerSrc, stampSrc, timeOfDay, seasonDecor,
   };
 }

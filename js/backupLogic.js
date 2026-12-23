@@ -16,19 +16,27 @@ const BACKUP_COLUMNS = {
   exam_scores: ['student_id', 'grade', 'semester', 'exam_type', 'subject', 'score', 'exam_date', 'created_at', 'updated_at'],
   exam_rankings: ['student_id', 'grade', 'semester', 'exam_type', 'rank', 'total_students', 'created_at', 'updated_at'],
 };
+// 2026-12-23 起新增：目標分數（students.goals）與考後備註（exam_notes）。
+// 舊備份檔、還沒執行該 patch 的資料庫都沒有這兩項，所以是「有才備份、有才還原」：
+// 沒有時整個略過，還原 SQL 也不會碰到它們（不會把現有的目標或備註洗掉）。
+const NOTE_COLUMNS = ['student_id', 'grade', 'semester', 'exam_type', 'content', 'created_at', 'updated_at'];
+const BACKUP_ALL_COLUMNS = { ...BACKUP_COLUMNS, students: [...BACKUP_COLUMNS.students, 'goals'], exam_notes: NOTE_COLUMNS };
 const REQUIRED_COLUMNS = {
   students: ['id', 'name', 'enrolled_year'],
   exam_scores: ['student_id', 'grade', 'semester', 'exam_type', 'subject', 'score'],
   exam_rankings: ['student_id', 'grade', 'semester', 'exam_type', 'rank', 'total_students'],
+  exam_notes: ['student_id', 'grade', 'semester', 'exam_type', 'content'],
 };
 // 分頁要穩定排序，否則翻頁時可能漏列或重複（排序鍵\uFF1D唯一鍵）
 const BACKUP_ORDER = {
   students: ['id'],
   exam_scores: ['student_id', 'grade', 'semester', 'exam_type', 'subject'],
   exam_rankings: ['student_id', 'grade', 'semester', 'exam_type'],
+  exam_notes: ['student_id', 'grade', 'semester', 'exam_type'],
 };
 const CONFLICT_KEYS = BACKUP_ORDER;
-const TABLE_LABEL = { students: '學生', exam_scores: '成績', exam_rankings: '排名' };
+const TABLE_LABEL = { students: '學生', exam_scores: '成績', exam_rankings: '排名', exam_notes: '考後備註' };
+const tablesIn = (tables) => Object.keys(BACKUP_ALL_COLUMNS).filter((t) => t in BACKUP_COLUMNS || tables[t] !== undefined);
 
 // 給畫面顯示的錯誤：訊息一定是中文、可以直接給家長看
 class BackupError extends Error {}
@@ -109,10 +117,13 @@ function pickColumns(rows, columns) {
 }
 
 function buildBackup(tables, exportedAt) {
+  const out = Object.fromEntries(Object.keys(BACKUP_COLUMNS).map((t) => [t, pickColumns(tables[t] ?? [], BACKUP_COLUMNS[t])]));
+  (tables.students ?? []).forEach((s, i) => { if (s.goals != null) out.students[i].goals = s.goals; });
+  if (tables.exam_notes) out.exam_notes = pickColumns(tables.exam_notes, NOTE_COLUMNS);
   return {
     format: BACKUP_FORMAT,
     exportedAt: new Date(exportedAt).toISOString(),
-    tables: Object.fromEntries(Object.keys(BACKUP_COLUMNS).map((t) => [t, pickColumns(tables[t] ?? [], BACKUP_COLUMNS[t])])),
+    tables: out,
   };
 }
 
@@ -132,7 +143,7 @@ function parseBackup(text) {
     throw new BackupError('備份檔的匯出時間格式不正確，檔案可能被修改過。');
   }
   if (!isPlainObject(data.tables)) throw new BackupError('備份檔缺少資料。');
-  for (const t of Object.keys(BACKUP_COLUMNS)) {
+  for (const t of tablesIn(data.tables)) {
     const rows = data.tables[t];
     if (!Array.isArray(rows)) throw new BackupError(`備份檔缺少「${TABLE_LABEL[t]}」資料。`);
     if (rows.length > BACKUP_MAX_ROWS) throw new BackupError(`備份檔的「${TABLE_LABEL[t]}」筆數異常（超過 ${BACKUP_MAX_ROWS} 筆）。`);
@@ -160,6 +171,7 @@ const COLUMN_TYPES = {
   id: 'uuid', student_id: 'uuid', name: 'text', theme_color: 'text', avatar_preset: 'text', subject: 'text',
   enrolled_year: 'int', grade: 'int', semester: 'int', exam_type: 'int', rank: 'int', total_students: 'int',
   score: 'num', exam_date: 'date', created_at: 'timestamptz', updated_at: 'timestamptz',
+  goals: 'goals', content: 'note',
 };
 
 const describeValue = (v) => {
@@ -196,6 +208,12 @@ function sqlLiteral(value, type, where) {
     case 'timestamptz': // 一律要求帶時區的 ISO 格式，避免 JS 與 PostgreSQL 對時區的解讀不同
       if (!(asText && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/.test(asText) && !Number.isNaN(Date.parse(asText.replace(' ', 'T'))))) bad();
       return `'${asText}'`;
+    case 'goals': // 只收「科目代碼: 0–100 數字」的物件，重新組字串，不直接用檔案裡的原文
+      if (!isPlainObject(value) || !Object.entries(value).every(([k, v]) => /^[a-z]{1,20}$/.test(k) && typeof v === 'number' && v >= 0 && v <= 100)) bad();
+      return `'${JSON.stringify(value)}'::jsonb`;
+    case 'note': // 備註是自由文字，允許換行與 $：只會放在一般單引號字串裡，不會進 dollar quote
+      if (asText === null || asText.length > TEXT_MAX_LENGTH || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(asText)) bad();
+      return `'${asText.replace(/'/g, "''")}'`;
     default: // text：拒絕控制字元、$（不可能跳出 dollar quote）與超長字串；單引號加倍（standard_conforming_strings 下反斜線不是跳脫字元）
       if (asText === null || asText.length > TEXT_MAX_LENGTH || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f$]/.test(asText)) bad();
       return `'${asText.replace(/'/g, "''")}'`;
@@ -218,7 +236,12 @@ function checkUniqueKeys(table, rows) {
 
 function insertStatement(table, rows) {
   if (!rows.length) return `${sqlComment(`${TABLE_LABEL[table]}：備份裡沒有資料`)}\n`;
-  const cols = BACKUP_COLUMNS[table];
+  let cols = BACKUP_COLUMNS[table] ?? NOTE_COLUMNS;
+  if (table === 'students') {
+    const withGoals = rows.filter((r) => r.goals != null).length;
+    if (withGoals && withGoals < rows.length) throw new BackupError('備份檔裡只有部分學生有目標分數，檔案可能被合併或修改過。');
+    if (withGoals) cols = BACKUP_ALL_COLUMNS.students;
+  }
   const keys = CONFLICT_KEYS[table];
   const values = rows.map((r, i) => `  (${cols.map((c) => sqlLiteral(r[c], COLUMN_TYPES[c], `${TABLE_LABEL[table]}第 ${i + 1} 筆的 ${c}`)).join(', ')})`);
   const updates = cols.filter((c) => !keys.includes(c) && c !== 'created_at').map((c) => `${c} = excluded.${c}`);
@@ -232,9 +255,9 @@ function buildRestoreSql(backup) {
   // 學生的 id、name 先驗證（後面的比對都依賴它們），錯誤訊息才會指到真正有問題的欄位
   const idList = t.students.map((s, i) => sqlLiteral(s.id, 'uuid', `學生第 ${i + 1} 筆的 id`)).join(', ');
   const nameList = t.students.map((s, i) => sqlLiteral(s.name, 'text', `學生第 ${i + 1} 筆的 name`)).join(', ');
-  for (const table of Object.keys(BACKUP_COLUMNS)) checkUniqueKeys(table, t[table]);
+  for (const table of tablesIn(t)) checkUniqueKeys(table, t[table]);
   const studentIds = new Set(t.students.map((s) => String(s.id).toLowerCase()));
-  for (const table of ['exam_scores', 'exam_rankings']) {
+  for (const table of tablesIn(t).filter((x) => x !== 'students')) {
     t[table].forEach((r, i) => {
       if (!studentIds.has(String(r.student_id).toLowerCase())) {
         throw new BackupError(`備份檔「${TABLE_LABEL[table]}」第 ${i + 1} 筆的 student_id 不在備份的學生名單裡，檔案可能不完整或被修改過。`);
@@ -246,6 +269,7 @@ function buildRestoreSql(backup) {
     insertStatement('students', t.students),
     insertStatement('exam_scores', t.exam_scores),
     insertStatement('exam_rankings', t.exam_rankings),
+    ...(t.exam_notes ? [insertStatement('exam_notes', t.exam_notes)] : []),
   ];
   // 同名但 id 不同的學生（例如資料庫重建後用新 id 建了同一位學生）：直接還原會變成兩位，先中止並說明
   const duplicateGuard = t.students.length ? [
@@ -266,7 +290,7 @@ function buildRestoreSql(backup) {
     sqlComment('成長記錄本 還原 SQL'),
     sqlComment(`備份格式 ${BACKUP_FORMAT}，匯出時間 ${exportedAt}`),
     sqlComment('執行方式：Supabase Dashboard → SQL Editor 貼上整份執行。整份是一個 transaction，失敗會全部還原。'),
-    sqlComment('會新增或覆蓋：學生、段考成績、校排名（同一位學生、同一次段考、同一科以備份為準）。'),
+    sqlComment('會新增或覆蓋：學生、段考成績、校排名，以及備份裡有的目標分數與考後備註（同一位學生、同一次段考、同一科以備份為準）。'),
     sqlComment('不會刪除備份裡沒有的資料；不含白名單、勵志小語與頭像（已上傳的頭像維持原狀）。'),
     sqlComment('只用自己從成長記錄本下載的備份檔；建議先在測試用的 Supabase 專案試跑。'),
     '',
@@ -284,7 +308,7 @@ function buildRestoreSql(backup) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    BACKUP_FORMAT, BACKUP_PAGE_SIZE, BACKUP_MAX_ROWS, BACKUP_COLUMNS, BACKUP_ORDER, CSV_BOM, BackupError,
+    BACKUP_FORMAT, BACKUP_PAGE_SIZE, BACKUP_MAX_ROWS, BACKUP_COLUMNS, BACKUP_ALL_COLUMNS, BACKUP_ORDER, CSV_BOM, BackupError,
     fetchAllRows, csvCell, toCsv, scoresCsv, rankingsCsv, buildBackup, parseBackup, backupFilename, sqlLiteral, sqlComment, buildRestoreSql,
   };
 }

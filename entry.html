@@ -66,6 +66,7 @@
       <nav class="admin-nav" aria-label="管理項目">
         <a href="#/scores" data-route="scores">段考成績</a>
         <a href="#/ranks" data-route="ranks">校排名</a>
+        <a href="#/notes" data-route="notes">考後備註</a>
         <a href="#/students" data-route="students">學生資料</a>
         <a href="#/materials" data-route="materials">學習資料</a>
         <a href="#/backup" data-route="backup">資料備份</a>
@@ -127,6 +128,31 @@
             </fieldset>
             <div class="msg-area" data-msg="rank"></div>
           </form>
+        </section>
+
+        <!-- 考後備註 -->
+        <section class="view stack" data-view="notes" aria-labelledby="notesTitle" hidden>
+          <div class="page-head page-head--admin">
+            <img class="page-head__art" src="assets/journal/head-exam.webp" alt="" width="480" height="253" decoding="async" />
+            <h1 class="section-title" id="notesTitle">考後備註</h1>
+          </div>
+          <form class="card stack" id="noteForm" novalidate>
+            <fieldset class="field">
+              <legend>哪一次段考</legend>
+              <div class="form-row exam-picker" data-picker="note"></div>
+            </fieldset>
+            <p class="hint" id="noteStatus" role="status"></p>
+            <fieldset class="plain stack" id="noteFields" disabled>
+            <div class="field">
+              <label for="noteContent">這次段考的備註</label>
+              <textarea class="input" id="noteContent" rows="6" maxlength="500"></textarea>
+              <p class="hint" id="noteHint">例如：哪個單元還不熟、下次想先準備什麼。最多 500 字；清空後儲存會刪除這則備註。</p>
+            </div>
+            <div class="actions"><button class="btn btn--primary" type="submit">儲存備註</button></div>
+            </fieldset>
+            <div class="msg-area" data-msg="note"></div>
+          </form>
+          <p class="hint">備註會顯示在前台的段考回顧與列印報告，登入家長或觀看帳號後才看得到。請不要寫真實姓名、學校或班級。</p>
         </section>
 
         <!-- 學生資料 -->
@@ -285,7 +311,7 @@
           </div>
           <div class="card stack">
             <h2>下載備份</h2>
-            <p>把學生、段考成績與校排名下載到這台電腦。建議每次輸入完一批成績後下載一次，至少每學期一次；檔案請存到雲端硬碟或隨身碟等第二個地方。</p>
+            <p>把學生（含目標分數）、段考成績、校排名與考後備註下載到這台電腦。建議每次輸入完一批成績後下載一次，至少每學期一次；檔案請存到雲端硬碟或隨身碟等第二個地方。</p>
             <p class="hint" id="lastBackup"></p>
             <div class="actions" id="backupButtons">
               <button class="btn btn--primary" type="button" data-export="json">完整備份（JSON）</button>

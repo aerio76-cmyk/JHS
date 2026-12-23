@@ -109,6 +109,16 @@ Supabase 免費方案沒有自動備份，請用家長端「資料備份」自�
 
 Authentication 設定建議：**Confirm email、Secure email change 保持開啟**；Redirect URLs 只放精確網址（不要用 `*`）。
 
+## 目標分數與考後備註
+
+`supabase/patches/2026-12-23_goals_notes.sql`（在學習資料庫 patch 之後執行，可重複執行）：
+
+- `students.goals`：平均與各科的目標分數，跟成績一樣公開讀取。家長端「學生資料」設定。
+- `exam_notes`：每次段考一則備註（最多 500 字）。只有管理員能寫；管理員與觀看帳號能讀，匿名讀不到。
+- 兩項都在「資料備份」裡。執行前網站其他功能照常。
+
+列印版成長報告（`index.html#/report`）不需要資料庫變更。
+
 ## 學習資料庫
 
 家長把對學習有幫助的圖片依科目整理成資料夾，孩子用共用的「觀看帳號」在平板上瀏覽（規劃書第九節）。
@@ -195,6 +205,7 @@ npm test
 ```
 
 - `tests/materialsDb.test.js`：在 PGlite 上套用 `schema.sql` 與 patches，測匿名、觀看帳號、管理員等角色的讀寫權限。
+- `tests/goalsNotesDb.test.js`：目標分數與考後備註的權限、約束，以及備份還原來回測試。
 - `tests/sourceHygiene.test.js`：原始碼不得含看不見的字元（複製貼上到 SQL Editor 時會被改掉）。
 - 端對端測試（Edge、假 Supabase）見 `tests/e2e/README.md`。
 
