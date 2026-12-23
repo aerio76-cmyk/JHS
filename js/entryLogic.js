@@ -1,4 +1,4 @@
-// 家長端（entry.html）的純函式：表單驗證、成績變更計算、頭像檔案驗證與裁切尺寸。
+// 家長端（entry.html）的純函式：表單驗證、成績變更計算、目標與備註驗證。
 // 不碰 DOM、不連網路，瀏覽器與 node --test 共用。
 
 // 主題色票：兩位學生的預設色 + 4 個備選（不開放任意色，確保文字加深後對比 ≥ 4.5:1）
@@ -11,24 +11,8 @@ const THEME_SWATCHES = [
   { hex: '#E77FA6', name: '莓果粉' },
 ];
 
-const AVATAR_PRESET_OPTIONS = [
-  { id: 'cat', label: '貓咪' },
-  { id: 'bunny', label: '兔子' },
-  { id: 'bear', label: '小熊' },
-  { id: 'penguin', label: '企鵝' },
-];
-
-const AVATAR_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const AVATAR_MAX_SOURCE_BYTES = 10 * 1024 * 1024; // 原始檔上限；重新編碼後遠小於 bucket 的 2 MB
-const AVATAR_BUCKET_MAX_BYTES = 2 * 1024 * 1024;
-const AVATAR_OUTPUT_SIZE = 512;
-
 function isAllowedThemeColor(hex) {
   return THEME_SWATCHES.some((s) => s.hex.toLowerCase() === String(hex).toLowerCase());
-}
-
-function isAllowedAvatarPreset(id) {
-  return AVATAR_PRESET_OPTIONS.some((p) => p.id === id);
 }
 
 // 英文名：英文字母開頭，可含空白、句點、撇號、連字號，最多 20 字（資料庫只要求非空，這裡把關前台顯示）
@@ -119,46 +103,6 @@ function validateEmail(raw) {
   return { ok: true, value: email };
 }
 
-// 上傳前檢查原始檔（只看 type 與大小；真正能不能解碼由 createImageBitmap 決定）
-function validateAvatarFile(file) {
-  if (!file) return { ok: false, error: '沒有選到檔案。' };
-  const name = String(file.name ?? '這個檔案');
-  if (!AVATAR_ALLOWED_TYPES.includes(file.type)) return { ok: false, error: `「${name}」不是 JPG、PNG 或 WebP，請換一張圖片。` };
-  if (!(file.size > 0)) return { ok: false, error: `「${name}」是空的檔案，請換一張圖片。` };
-  if (file.size > AVATAR_MAX_SOURCE_BYTES) return { ok: false, error: `「${name}」超過 10 MB，請先縮小再上傳。` };
-  return { ok: true };
-}
-
-// 置中裁成正方形：回傳來源圖要取的區域（sx, sy, side），以及輸出邊長（不放大小圖）
-function squareCropRect(width, height, outputSize = AVATAR_OUTPUT_SIZE) {
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
-  const side = Math.min(width, height);
-  return {
-    sx: Math.floor((width - side) / 2),
-    sy: Math.floor((height - side) / 2),
-    side,
-    output: Math.min(outputSize, side),
-  };
-}
-
-// Storage 物件路徑：固定 {student_id}.webp；瀏覽器不支援 webp 編碼時改存 .jpg
-function avatarObjectPath(studentId, mimeType) {
-  return `${studentId}.${mimeType === 'image/webp' ? 'webp' : 'jpg'}`;
-}
-
-// 同一位學生所有可能的頭像物件（換檔或恢復預設時一併清掉，避免留下另一種副檔名的舊檔）
-function avatarObjectPaths(studentId) {
-  return [`${studentId}.webp`, `${studentId}.jpg`];
-}
-
-// 公開網址加上版本參數，換圖後瀏覽器不會拿到舊快取
-function versionedAvatarUrl(publicUrl, version) {
-  const [beforeHash, ...hashParts] = String(publicUrl).split('#');
-  const base = beforeHash.split('?')[0];
-  const hash = hashParts.length ? `#${hashParts.join('#')}` : '';
-  return `${base}?v=${encodeURIComponent(String(version))}${hash}`;
-}
-
 // OAuth 失敗時 Supabase 會把錯誤放在導回網址的 query 或 hash。只取代碼，
 // 畫面文字一律用下面的固定訊息，不顯示網址裡的 error_description（網址可被他人偽造）。
 function parseAuthRedirectError(search, hash) {
@@ -182,10 +126,10 @@ function authErrorMessage(info) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    THEME_SWATCHES, AVATAR_PRESET_OPTIONS, AVATAR_ALLOWED_TYPES, AVATAR_MAX_SOURCE_BYTES, AVATAR_BUCKET_MAX_BYTES, AVATAR_OUTPUT_SIZE,
-    isAllowedThemeColor, isAllowedAvatarPreset, validateStudentName, parseScoreInput, buildScoreChanges,
+    THEME_SWATCHES,
+    isAllowedThemeColor, validateStudentName, parseScoreInput, buildScoreChanges,
     buildGoals, validateNote, NOTE_MAX_LENGTH,
-    validateRanking, validateEmail, validateAvatarFile, squareCropRect, avatarObjectPath, avatarObjectPaths, versionedAvatarUrl,
+    validateRanking, validateEmail,
     parseAuthRedirectError, authErrorMessage,
   };
 }

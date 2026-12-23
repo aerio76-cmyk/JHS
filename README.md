@@ -187,7 +187,6 @@ JHS/                    # 省略規劃書、交接檔等協作文件
 │   ├── materialsAdmin.js # entry.html「學習資料」
 │   ├── materialsView.js  # materials.html 用
 │   └── entry.js          # entry.html 用
-├── assets/avatars/       # 內建手繪頭像（cat, bunny, bear, penguin）
 ├── assets/icon.svg       # 網站圖示（另有 icon-32.png、apple-touch-icon.png）
 ├── assets/materials-icons/ # 學習資料庫六大分類圖示（手繪，風格 B）
 ├── tests/                # node --test 單元測試；tests/e2e/ 是 Edge 端對端測試（見其 README）
