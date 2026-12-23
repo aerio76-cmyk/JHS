@@ -275,18 +275,6 @@ function uploadSummary(items) {
 }
 
 /* ---------------- 孩子端（materials.html） ---------------- */
-// 觀看登入失敗的訊息：固定中文，不直接顯示伺服器回傳的文字；
-// 不區分「帳號不存在」與「密碼錯誤」，避免洩漏帳號是否存在
-function viewerLoginMessage(error) {
-  if (!error) return '';
-  const raw = `${error.code ?? ''} ${error.status ?? ''} ${error.message ?? ''}`;
-  if (/over_request_rate_limit|over_email_send_rate_limit|429|rate limit/i.test(raw)) return '嘗試次數太多，請過幾分鐘再試。';
-  if (/invalid_credentials|invalid login|400|email_not_confirmed|user_banned|validation_failed/i.test(raw)) return '帳號或密碼不正確，請再試一次。';
-  if (error.status === 0 || error.name === 'AuthRetryableFetchError' || /load failed/i.test(raw)) return '無法連線，請確認網路後再試一次。'; // iPad Safari 的網路錯誤
-  if (/fetch|network|timeout|5\d\d/i.test(raw)) return '無法連線，請確認網路後再試一次。';
-  return '登入沒有成功，請再試一次；如果一直失敗，請問家長。';
-}
-
 // 只看「學習中」的圖片（管理員登入時資料庫會回傳全部，前端也要自己過濾）
 const activeMaterials = (materials) => materials.filter((m) => !m.is_learned);
 
@@ -323,6 +311,6 @@ if (typeof module !== 'undefined') {
     buildFolderTree, folderPath, folderDepth, canAddSubfolder, descendantIds, nextSort, categoryIcon,
     materialPaths, isRetryableError, isDefiniteRejection, uploadMaterial, replaceMaterialImage, createLimiter,
     collectFolderFiles, findOrphans, formatBytes, uploadSummary,
-    viewerLoginMessage, activeMaterials, searchMaterials, recentMaterials, deepMaterialCount, visibleSubfolders,
+    activeMaterials, searchMaterials, recentMaterials, deepMaterialCount, visibleSubfolders,
   };
 }

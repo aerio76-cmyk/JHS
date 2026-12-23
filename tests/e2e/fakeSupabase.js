@@ -81,7 +81,7 @@
         return { data: null, error: { message: 'Failed to fetch' } };
       }
       if (st.op === 'select') {
-        if (!session && ['materials', 'material_folders'].includes(table)) return { data: null, error: { message: `permission denied for table ${table}`, code: '42501' } };
+        if (!session && ['materials', 'material_folders', 'students', 'exam_scores', 'exam_rankings'].includes(table)) return { data: null, error: { message: `permission denied for table ${table}`, code: '42501' } };
         if (table === 'exam_notes' && !session) return { data: null, error: { message: `permission denied for table ${table}`, code: '42501' } };
         out = rows.filter(match);
         if (table === 'exam_notes' && session.role === 'none') out = [];
@@ -172,8 +172,9 @@
           async signInWithPassword({ email, password }) {
             log.push(['login', email]);
             if (window.__fail.rateLimit > 0) { window.__fail.rateLimit--; return { data: {}, error: { status: 429, code: 'over_request_rate_limit', message: 'Request rate limit reached' } }; }
-            if (email === 'viewer@example.test' && password === 'correct-horse-battery') { window.__setSession('viewer'); return { data: { session }, error: null }; }
-            if (email === 'other@example.test' && password === 'correct-horse-battery') { session = { role: 'none', user: { id: 'other-uid', email } }; return { data: { session }, error: null }; }
+            if (email === window.APP_CONFIG.VIEWER_EMAIL && password === 'correct-horse-battery') { window.__setSession('viewer'); return { data: { session }, error: null }; }
+            if (email === window.APP_CONFIG.VIEWER_EMAIL && password === 'not-a-viewer') { session = { role: 'none', user: { id: 'other-uid', email } }; // 登入成功但不在觀看名單
+              return { data: { session }, error: null }; }
             return { data: {}, error: { status: 400, code: 'invalid_credentials', message: 'Invalid login credentials <script>' } };
           },
           async signInWithOAuth() { return { error: null }; },

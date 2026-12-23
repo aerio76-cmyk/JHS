@@ -4,4 +4,7 @@
 window.APP_CONFIG = {
   SUPABASE_URL: 'https://cfalawxigobkpqjtcpzq.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmYWxhd3hpZ29ia3BxanRjcHpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMjY0NDYsImV4cCI6MjEwMzkwMjQ0Nn0.AKkXkUgHg8uYVD5bvcXm4Rq9noH0NfPdneto8w3IPiY',
+  // 全站通用密碼背後的共用觀看帳號：只是代號（.invalid 是永遠無法註冊的保留網域），不是任何人的信箱。
+  // 密碼不寫在這裡，也不要寫進 repo 任何地方。
+  VIEWER_EMAIL: 'family@jhs.invalid',
 };

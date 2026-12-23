@@ -838,6 +838,7 @@ body:has(.dock) { padding-bottom: var(--dock-space); }
 /* ---------- 首頁：水彩書房 ---------- */
 body.is-room { padding-bottom: 0; background: #EFE3CF; overflow-x: hidden; }
 body.is-room .site-header, body.is-room .site-footer { display: none; }
+body.is-locked .site-header, body.is-locked .dock { display: none; } /* 還沒通過密碼：只留密碼卡片與頁尾的家長登入 */
 body.is-room main { width: auto; max-width: none; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
 body.is-room main::before { content: none; }
 

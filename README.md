@@ -119,6 +119,18 @@ Authentication 設定建議：**Confirm email、Secure email change 保持開啟
 
 列印版成長報告（`index.html#/report`）不需要資料庫變更。
 
+## 全站通用密碼
+
+首頁與學習資料庫共用一層密碼（`js/gate.js`）。畫面只輸入密碼，背後用共用的「觀看帳號」登入，由資料庫的讀取權限把關。`js/config.js` 的 `VIEWER_EMAIL` 只是代號，密碼不寫在任何檔案裡。
+
+第一次啟用的順序：
+
+1. SQL Editor 執行 `supabase/ops/通用密碼_設定觀看帳號.sql`（密碼不變，沿用原本學習資料庫的密碼）。
+2. 新版網站上線，每台裝置輸入一次密碼，確認看得到成績。
+3. SQL Editor 執行 `supabase/patches/2026-12-23_site_password.sql`，關閉成績的公開讀取。
+
+換密碼用 `supabase/ops/常用維護指令.sql` 的 A6；裝置遺失用 A4 立即撤銷。科目名稱與鼓勵小語維持公開，保活排程靠它運作。
+
 ## 學習資料庫
 
 家長把對學習有幫助的圖片依科目整理成資料夾，孩子用共用的「觀看帳號」在平板上瀏覽（規劃書第九節）。

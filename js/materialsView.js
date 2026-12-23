@@ -64,11 +64,6 @@ function showLoadError(text) {
 }
 
 /* ================= 登入、登出、session 變化 ================= */
-function resetPasswordToggle() {
-  $('pwToggle').setAttribute('aria-pressed', 'false');
-  $('loginPw').type = 'password';
-}
-
 // 清掉這個 session 的所有資料與畫面（登出、被登出、換人時）
 function clearSessionState() {
   mv.gen++;
@@ -91,12 +86,11 @@ function clearSessionState() {
 
 function showLogin(message = '') {
   clearSessionState();
-  resetPasswordToggle();
-  $('loginPw').value = '';
+  resetPasswordForm();
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   show('login');
   $('loginError').textContent = message;
-  $('loginEmail').focus();
+  $('loginPw').focus();
 }
 
 async function logout() {
@@ -107,43 +101,7 @@ async function logout() {
 }
 
 function setupLogin() {
-  $('pwToggle').addEventListener('click', (e) => {
-    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    e.currentTarget.setAttribute('aria-pressed', String(on));
-    $('loginPw').type = on ? 'text' : 'password';
-  });
-  $('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = $('loginEmail').value.trim();
-    const password = $('loginPw').value;
-    const err = $('loginError');
-    err.textContent = '';
-    $('loginPw').removeAttribute('aria-invalid');
-    if (!email || !password) {
-      err.textContent = '請輸入帳號和密碼。';
-      return;
-    }
-    const btn = $('loginBtn');
-    btn.disabled = true;
-    btn.textContent = '登入中…';
-    let error = null;
-    try {
-      ({ error } = await sbClient.auth.signInWithPassword({ email, password }));
-    } catch (thrown) {
-      error = thrown;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '登入';
-    }
-    if (error) {
-      err.textContent = viewerLoginMessage(error);
-      $('loginPw').setAttribute('aria-invalid', 'true');
-      $('loginPw').setAttribute('aria-describedby', 'loginError');
-      $('loginPw').select();
-      return;
-    }
-    $('loginPw').value = '';
-    resetPasswordToggle();
+  setupPasswordForm(async () => {
     mv.focusNext = true; // 登入後焦點移到首頁標題，不要留在已隱藏的登入按鈕上
     await start();
   });
@@ -155,7 +113,7 @@ function setupLogin() {
   // 在其他分頁登出、refresh token 失效、帳號被刪除：回到登入頁；換成另一個人登入：重新載入
   sbClient.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
-      if (mv.userId) setTimeout(() => showLogin('已經登出，請重新登入。'), 0);
+      if (mv.userId) setTimeout(() => showLogin('已經登出，請重新輸入密碼。'), 0);
       return;
     }
     if (mv.userId && session?.user?.id && session.user.id !== mv.userId) setTimeout(start, 0);
@@ -168,38 +126,36 @@ function checkSessionSoon() {
   sessionCheck ??= setTimeout(async () => {
     sessionCheck = null;
     const { data } = await sbClient.auth.getSession();
-    if (!data.session && mv.userId) showLogin('登入已經過期，請重新登入。');
+    if (!data.session && mv.userId) showLogin('登入已經過期，請重新輸入密碼。');
   }, 300);
 }
 
 /* ================= 載入 ================= */
 async function start() {
   const gen = ++mv.gen;
-  const { data } = await sbClient.auth.getSession();
+  let access;
+  try {
+    access = await getSiteAccess();
+  } catch {
+    if (gen === mv.gen) showLoadError('無法確認登入狀態，請確認網路後按「重新整理」。');
+    return;
+  }
   if (gen !== mv.gen) return;
-  if (!data.session) {
+  if (!access.role) {
     show('login');
     return;
   }
-  // 觀看帳號或管理員才能看。任一個查詢失敗、而另一個沒有明確回答「是」時，當成「無法確認」，不要誤判成沒有權限
-  const [v, a] = await Promise.all([sbClient.rpc('is_viewer'), sbClient.rpc('is_admin')]);
-  if (gen !== mv.gen) return;
-  const isViewer = v.data === true;
-  const isAdmin = a.data === true;
-  if (!isViewer && !isAdmin && (v.error || a.error)) {
-    showLoadError('無法確認登入狀態，請確認網路後按「重新整理」。');
-    return;
-  }
-  mv.userId = data.session.user.id;
-  if (!isViewer && !isAdmin) {
+  mv.userId = access.userId;
+  if (access.role === 'none') {
     mv.role = null;
     $('whoLabel').textContent = '已登入';
     show('noaccess');
     return;
   }
+  const isViewer = access.role === 'viewer';
   mv.role = isViewer ? 'viewer' : 'admin';
   // 家長在孩子的平板上用 Google 登入時，提醒看完要登出（否則孩子之後開家長端就有編輯權限）
-  $('whoLabel').textContent = isViewer ? '觀看帳號' : '家長帳號';
+  $('whoLabel').textContent = isViewer ? '已用密碼進入' : '家長帳號';
   $('adminNotice').hidden = isViewer;
   try {
     const [folders, materials] = await Promise.all([

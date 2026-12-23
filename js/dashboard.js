@@ -107,7 +107,7 @@ async function loadAll() {
   state.quotes = quotes.data;
 }
 
-// 考後備註要登入（家長或觀看帳號）才讀得到；沒登入就不發請求。
+// 考後備註跟成績一樣，通過密碼（或家長登入）才讀得到；沒登入就不發請求。
 // 不擋第一次繪製：讀到後再重畫有用到的頁面
 async function loadNotes() {
   try {
@@ -1110,9 +1110,29 @@ function showReload() {
   document.getElementById('reloadBtn').addEventListener('click', () => location.reload(), { once: true });
 }
 
+// 全站通用密碼：沒有通過就只顯示密碼畫面，不載入任何成績
+function showGate(message = '') {
+  document.getElementById('loadMsg').textContent = '';
+  document.body.classList.add('is-locked');
+  document.getElementById('gate').hidden = false;
+  document.getElementById('loginError').textContent = message;
+  document.getElementById('loginPw').focus();
+}
+
+function hideGate() {
+  document.body.classList.remove('is-locked');
+  document.getElementById('gate').hidden = true;
+}
+
 async function init() {
   const msg = document.getElementById('loadMsg');
   try {
+    const { role } = await getSiteAccess();
+    if (role === null || role === 'none') {
+      showGate(role === 'none' ? '目前登入的帳號不能看成績，請輸入密碼。' : '');
+      return;
+    }
+    hideGate();
     await loadAll();
   } catch (error) {
     console.error(error);
@@ -1126,6 +1146,8 @@ async function init() {
     return;
   }
   msg.textContent = '';
+  // 在其他分頁登出、或密碼被家長更換：重新載入，回到密碼畫面
+  sbClient.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') location.reload(); });
 
   const saved = storageGet(STORAGE_STUDENT, null);
   state.studentId = state.students.some((s) => s.id === saved) ? saved : state.students[0].id;
@@ -1166,4 +1188,21 @@ async function init() {
   document.fonts?.ready.then(() => { if (route().name === 'growth') render(); }); // 字型載入後重畫 canvas 上的手寫字
 }
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', () => {
+  // 有密碼畫面，不允許被別的網站用框架嵌入（meta CSP 不支援 frame-ancestors）
+  if (window.top !== window.self) {
+    document.body.replaceChildren();
+    return;
+  }
+  setupPasswordForm(async () => {
+    hideGate();
+    document.getElementById('loadMsg').textContent = '載入中…';
+    await init();
+    const heading = document.querySelector('.view:not([hidden]) h1');
+    if (heading) { // 焦點不要留在已隱藏的密碼表單上
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
+  });
+  init();
+});
