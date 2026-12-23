@@ -650,3 +650,19 @@ test('seasonDecor：12 月聖誕、1–2 月春節、9 月開學，其他月份�
   assert.equal(seasonDecor(13), null);
   assert.equal(seasonDecor(undefined), null);
 });
+
+// ---------- 目標線（2026-12-23） ----------
+const { cleanGoals, goalText } = require('../js/milestones.js');
+
+test('cleanGoals：只留 average 與現有科目的 0–100 數字；沒有欄位時是空物件', () => {
+  assert.deepEqual(cleanGoals({ average: 85, math: 0, chi: 100, eng: '80', other: 90 }, SUBJECTS), { average: 85, chi: 100, math: 0 });
+  assert.deepEqual(cleanGoals({ average: 101, math: -1, chi: NaN, eng: null }, SUBJECTS), {});
+  for (const v of [undefined, null, 'x', 5, []]) assert.deepEqual(cleanGoals(v, SUBJECTS), {});
+});
+
+test('goalText：差距用畫面上的值相減；達到或沒有分數時各有說法，不出現負面詞', () => {
+  assert.equal(goalText(85, 82.44), '目標 85 分，最近一次 82.4 分，再 2.6 分就到了');
+  assert.equal(goalText(85, 85), '目標 85 分，最近一次 85.0 分，已經達到了');
+  assert.equal(goalText(85.5, 90), '目標 85.5 分，最近一次 90.0 分，已經達到了');
+  assert.equal(goalText(85, null), '目標 85 分');
+});

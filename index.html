@@ -113,6 +113,7 @@
         <h1 id="growthTitle">成長圖表</h1>
         <p>只跟自己比，看看一路走來的樣子</p>
       </div>
+      <p class="report-link"><a class="btn" href="#/report">列印成長報告</a></p>
       <div class="cols">
         <div class="stack">
           <div class="card" id="avgCard">
@@ -154,6 +155,21 @@
         </div>
         <div class="card" id="mapAside"></div>
       </div>
+    </section>
+
+    <!-- 列印版成長報告（#/report）：畫面上是預覽，列印時只留報告本身 -->
+    <section class="view" data-view="report" aria-labelledby="reportTitle" hidden>
+      <div class="report-tools">
+        <h1 id="reportTitle">列印成長報告</h1>
+        <p class="hint">下面就是印出來的內容（A4 直式）。在列印畫面選「儲存為 PDF」可以存成檔案。</p>
+        <div class="actions">
+          <button class="btn btn--primary" type="button" id="printBtn">列印或存成 PDF</button>
+          <a class="btn" href="#/growth">回成長圖表</a>
+          <label class="report-tools__check" id="reportNotesToggle" hidden><input type="checkbox" id="printNotes" checked /> 印出考後備註</label>
+        </div>
+        <p class="hint">從 iPhone 主畫面開啟時，如果按了沒反應，請改用 Safari 開啟這個網站再列印。</p>
+      </div>
+      <article class="report" id="reportBody"></article>
     </section>
 
     <!-- 歷史紀錄 -->

@@ -1124,3 +1124,60 @@ img[src*="assets/journal/subj-"] { object-fit: contain; }
   .plant-sway.is-shaking { animation: none; visibility: hidden; }
   .heart { animation: none; opacity: 1; translate: calc(-50% + var(--dx, 0px)) -150%; }
 }
+
+/* =====================================================================
+   目標線、考後備註、列印版成長報告（2026-12-23）
+   ===================================================================== */
+.goal-note { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: .92rem; }
+.goal-note__line { flex: none; width: 34px; border-top: 2.5px dashed #6B5B3E; }
+.goal-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.goal-inputs .input { text-align: center; font-family: var(--font-hand); font-size: 1.15rem; }
+.exam-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea.input { resize: vertical; font: inherit; line-height: 1.6; }
+.report-link { margin: 0 0 16px; }
+
+.report-tools { margin: 0 0 18px; }
+.report-tools h1 { margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
+.report-tools .actions { margin: 12px 0 0; align-items: center; }
+.report-tools__check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; cursor: pointer; }
+.report-tools__check input { width: 20px; height: 20px; }
+
+/* 報告本身是一張白紙：黑字、細線，黑白印表機也讀得清楚 */
+.report { max-width: 760px; padding: 20px 16px; background: #fff; box-shadow: 0 1px 0 #E6D6BB, 0 3px 10px rgb(70 50 20 / .12); }
+@media (min-width: 640px) { .report { padding: 30px 28px; } }
+.report h2 { margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: 1.6rem; line-height: 1.25; }
+.report h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-family: var(--font-hand); font-weight: 400; font-size: 1.1rem; }
+.report p { margin: 0; }
+.report__small { font-size: .8rem; color: var(--ink-soft); }
+.report__section { margin-top: 20px; }
+.report__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 16px 0 0; }
+@media (min-width: 560px) { .report__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.report__facts dt { font-size: .8rem; color: var(--ink-soft); }
+.report__facts dd { margin: 0; }
+.report__facts dd:not(.report__small) { font-family: var(--font-hand); font-size: 1.5rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.report__chart { display: block; width: 100%; height: auto; }
+.table-scroll > .report__chart { min-width: 560px; }
+.report__minis { display: grid; gap: 14px 20px; }
+@media (min-width: 560px) { .report__minis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.report__minis figure { margin: 0; }
+.report__minis figcaption { font-size: .85rem; margin-bottom: 4px; }
+.report .score-table th, .report .score-table td { padding-block: 5px; }
+.report .score-table tbody th { border-bottom: 1px dashed var(--ledger-line); font-family: var(--font-body); color: var(--ink); }
+.report .score-table td.num { font-family: var(--font-body); font-size: .85rem; }
+.report__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .9rem; }
+
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  .site-header, .site-footer, .dock, .report-tools, .load-msg, .load-actions { display: none !important; }
+  html, body, main { background: none !important; }
+  body, body:has(.dock) { padding: 0; }
+  main { width: auto; max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+  main::before { content: none; }
+  .report { max-width: none; padding: 0; box-shadow: none; }
+  .report .table-scroll { overflow: visible; }
+  .table-scroll > .report__chart { min-width: 0; }
+  .report__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .report__minis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report h3 { break-after: avoid; }
+  .report__minis figure, .report__list li, .report tr { break-inside: avoid; }
+}

@@ -3,7 +3,7 @@
 // 安全：資料庫字串（學生名、科目名、email、錯誤訊息）一律用 textContent 輸出，不用 innerHTML。
 // 權限真正的把關在 RLS 與 Storage 政策；前端隱藏按鈕只是介面。
 
-const ADMIN_VIEWS = { scores: '段考成績', ranks: '校排名', students: '學生資料', materials: '學習資料', backup: '資料備份', admins: '白名單' };
+const ADMIN_VIEWS = { scores: '段考成績', ranks: '校排名', notes: '考後備註', students: '學生資料', materials: '學習資料', backup: '資料備份', admins: '白名單' };
 const STORAGE_LAST_BACKUP = 'jhs.lastBackupAt';
 const FALLBACK_ACCENT = '#F28B6D';
 
@@ -15,7 +15,9 @@ const entry = {
   existingDate: null,
   loadedScoreExam: null, // 最後一次「成功載入」的段考；跟畫面選擇不一致時不准存
   loadedRankExam: null,
-  loadToken: { score: 0, rank: 0 }, // 只套用最新一次讀取的結果（避免慢回應蓋掉新選擇）
+  loadedNoteExam: null,
+  existingNote: '',
+  loadToken: { score: 0, rank: 0, note: 0 }, // 只套用最新一次讀取的結果（避免慢回應蓋掉新選擇）
 };
 
 /* ================= 小工具 ================= */
@@ -52,6 +54,10 @@ function messageArea(container, id) {
 
 // 被 RLS 擋下的 UPDATE／DELETE 不會報錯，只會影響 0 筆；用這個錯誤代表「實際沒寫進去」
 const NO_ROWS = { code: 'NO_ROWS', message: 'no rows affected' };
+
+// 資料庫還沒執行目標分數與考後備註的 patch（欄位或表不存在）
+const isMissingSchema = (error) => ['42703', '42P01', 'PGRST204', 'PGRST205'].includes(error?.code);
+const NEEDS_PATCH = '資料庫還沒啟用這項功能，請先在 Supabase SQL Editor 執行 2026-12-23_goals_notes.sql。';
 
 // Supabase 錯誤轉成給家長看的句子；權限不足時講清楚原因
 function describeError(error, action) {
@@ -301,13 +307,82 @@ async function handleRankSubmit(e, msg) {
   }
 }
 
+/* ================= 考後備註 ================= */
+async function loadExistingNote(msg) {
+  siteNav.markClean();
+  const ex = pickedExam('note');
+  const token = ++entry.loadToken.note;
+  const fields = document.getElementById('noteFields');
+  const status = document.getElementById('noteStatus');
+  const input = document.getElementById('noteContent');
+  entry.loadedNoteExam = null;
+  fields.disabled = true;
+  input.value = '';
+  input.removeAttribute('aria-invalid');
+  status.textContent = '讀取這次的備註中…';
+  msg?.clear();
+
+  const { data, error } = await examMatch(sbClient.from('exam_notes').select('content'), ex).maybeSingle();
+  if (token !== entry.loadToken.note) return;
+  if (error) {
+    if (!isMissingSchema(error)) console.error(error);
+    status.textContent = isMissingSchema(error) ? NEEDS_PATCH : `${describeError(error, '讀取')} 請重新選一次段考，或重新整理頁面。`;
+    return;
+  }
+  entry.existingNote = data?.content ?? '';
+  input.value = entry.existingNote;
+  status.textContent = data ? `${examLabel(ex)}：已有備註，修改後按「儲存備註」。` : `${examLabel(ex)}：還沒有備註。`;
+  entry.loadedNoteExam = ex;
+  fields.disabled = false;
+}
+
+async function handleNoteSubmit(e, msg) {
+  e.preventDefault();
+  const form = e.target;
+  const button = form.querySelector('[type="submit"]');
+  const input = document.getElementById('noteContent');
+  const ex = pickedExam('note');
+  if (!sameExam(entry.loadedNoteExam, ex)) return msg.error('這次段考的備註還沒讀取完成，請稍候再儲存。');
+  input.removeAttribute('aria-invalid');
+  const check = validateNote(input.value);
+  if (!check.ok) return markInvalid(input, msg, check.error);
+  if (check.value === entry.existingNote) {
+    siteNav.markClean();
+    return check.value ? msg.ok('沒有任何變更。') : msg.error('請先寫下備註再儲存。');
+  }
+  if (!check.value && !confirm(`要刪除 ${examLabel(ex)} 的備註嗎？（刪除後無法復原）`)) return;
+
+  form.inert = true;
+  setBusy(button, true, '儲存中…');
+  try {
+    if (check.value) {
+      const { error } = await sbClient.from('exam_notes').upsert(
+        { ...ex, content: check.value, updated_at: new Date().toISOString() }, { onConflict: 'student_id,grade,semester,exam_type' });
+      if (error) throw error;
+    } else {
+      const { data, error } = await examMatch(sbClient.from('exam_notes').delete(), ex).select('id');
+      if (error) throw error;
+      if (!data.length) throw NO_ROWS;
+    }
+    await loadExistingNote();
+    msg.ok(`${check.value ? '已儲存' : '已刪除'}：${examLabel(ex)} 的備註。`);
+  } catch (error) {
+    // 失敗時保留輸入的文字，不重新讀取，避免打好的內容不見
+    console.error(error);
+    msg.error(describeError(error, '儲存'));
+  } finally {
+    form.inert = false;
+    setBusy(button, false);
+  }
+}
+
 /* ================= 學生資料 ================= */
 // 插畫手帳風改版後前台不再顯示頭像，這裡只編輯英文名與主題色。
 // 資料庫的 avatar_preset / avatar_url 欄位與 Storage 的 avatars bucket 保留不動（不刪任何既有資料）。
 
 // 改名後同步更新段考選擇器裡的學生名稱
 function renameStudentOptions(student) {
-  for (const id of ['scoreStudent', 'rankStudent']) {
+  for (const id of ['scoreStudent', 'rankStudent', 'noteStudent']) {
     const opt = document.querySelector(`#${id} option[value="${CSS.escape(student.id)}"]`);
     if (opt) opt.textContent = student.name;
   }
@@ -350,7 +425,30 @@ function studentCard(student) {
   card.append(h('fieldset', { class: 'field' }, h('legend', { text: '主題色' }), swatches,
     h('p', { class: 'hint', text: '用在前台書房的名牌與圖表顏色。' })));
 
-  // 儲存（只送英文名與主題色，不碰頭像欄位）
+  // 目標分數：前台圖表畫成虛線；空白＝不設目標。欄位還沒建立時只顯示說明
+  const goalFields = [{ code: 'average', display_name: '平均' }, ...entry.subjects];
+  const goalInputs = {};
+  let goalsTouched = false;
+  const goalMsgBox = h('div', {});
+  const goalMsg = messageArea(goalMsgBox, `g-msg-${student.id}`);
+  const goalRow = h('div', { class: 'form-row goal-inputs' });
+  if ('goals' in student) {
+    const current = cleanGoals(student.goals, entry.subjects);
+    for (const f of goalFields) {
+      const id = `g-${student.id}-${f.code}`;
+      const input = h('input', { class: 'input', type: 'number', inputmode: 'decimal', min: '0', max: '100', step: '0.5', id, 'aria-describedby': goalMsg.errorId });
+      input.value = current[f.code] == null ? '' : String(current[f.code]);
+      input.addEventListener('input', () => { goalsTouched = true; input.removeAttribute('aria-invalid'); goalMsg.clear(); });
+      goalInputs[f.code] = input;
+      goalRow.append(h('div', { class: 'field' }, h('label', { for: id, text: f.display_name }), input));
+    }
+    card.append(h('fieldset', { class: 'field' }, h('legend', { text: '目標分數（選填）' }), goalRow,
+      h('p', { class: 'hint', text: '會在成長圖表畫一條虛線，跟成績一樣公開顯示；空白就不畫。' }), goalMsgBox));
+  } else {
+    card.append(h('div', { class: 'field' }, h('p', { class: 'hint', text: `目標分數：${NEEDS_PATCH}` })));
+  }
+
+  // 儲存（只送英文名、主題色與目標分數，不碰頭像欄位）
   const saveBtn = h('button', { type: 'button', class: 'btn btn--primary', text: `儲存 ${student.name} 的設定` });
   const saveMsgBox = h('div', {});
   const saveMsg = messageArea(saveMsgBox, `save-msg-${student.id}`);
@@ -358,16 +456,26 @@ function studentCard(student) {
     const name = validateStudentName(nameInput.value);
     if (!name.ok) return markInvalid(nameInput, nameMsg, name.error);
     if (st.colorTouched && !isAllowedThemeColor(st.color)) return saveMsg.error('請從色票選一個主題色。');
+    // badInput：瀏覽器收到無法解析的文字時 value 是空字串，不能當成「不設目標」
+    const { goals, errors } = buildGoals(Object.fromEntries(Object.entries(goalInputs).map(([k, i]) => [k, i.validity.badInput ? 'x' : i.value])), goalFields);
+    if (goalsTouched && errors.length) {
+      for (const err of errors) goalInputs[err.code].setAttribute('aria-invalid', 'true');
+      goalMsg.error(errors.map((x) => x.message).join(' '));
+      goalInputs[errors[0].code].focus();
+      return;
+    }
 
     card.inert = true;
     setBusy(saveBtn, true, '儲存中…');
     try {
       const update = { name: name.value };
       if (st.colorTouched) update.theme_color = st.color;
-      const { data: saved, error } = await sbClient.from('students').update(update).eq('id', student.id).select('id, name, theme_color, enrolled_year').single();
+      if (goalsTouched) update.goals = goals;
+      const { data: saved, error } = await sbClient.from('students').update(update).eq('id', student.id).select().single();
       if (error) throw error;
       Object.assign(student, saved);
       st.colorTouched = false;
+      goalsTouched = false;
       title.textContent = student.name;
       saveBtn.dataset.label = `儲存 ${student.name} 的設定`;
       renameStudentOptions(student);
@@ -425,15 +533,17 @@ function downloadText(text, filename, type) {
   setTimeout(() => URL.revokeObjectURL(url), 30000); // 給較慢的瀏覽器足夠時間開始下載
 }
 
-// 三張表一律分頁讀完（不依賴單次 1000 列上限）
+// 每張表一律分頁讀完（不依賴單次 1000 列上限）。students 用 *：目標分數欄位還沒建立時也讀得到，
+// buildBackup 只會挑白名單欄位寫進檔案；考後備註的表還沒建立時整個略過
 async function readBackupTables() {
   const readTable = (table) => fetchAllRows((from, to) => {
-    let q = sbClient.from(table).select(BACKUP_COLUMNS[table].join(', '));
+    let q = sbClient.from(table).select(table === 'students' ? '*' : BACKUP_ALL_COLUMNS[table].join(', '));
     for (const col of BACKUP_ORDER[table]) q = q.order(col);
     return q.range(from, to);
   });
-  const [students, exam_scores, exam_rankings] = await Promise.all([readTable('students'), readTable('exam_scores'), readTable('exam_rankings')]);
-  return { students, exam_scores, exam_rankings };
+  const notesOrSkip = readTable('exam_notes').catch((error) => { if (isMissingSchema(error)) return undefined; throw error; });
+  const [students, exam_scores, exam_rankings, exam_notes] = await Promise.all([readTable('students'), readTable('exam_scores'), readTable('exam_rankings'), notesOrSkip]);
+  return { students, exam_scores, exam_rankings, exam_notes };
 }
 
 async function handleExport(kind, msg) {
@@ -452,7 +562,7 @@ async function handleExport(kind, msg) {
     }
     downloadText(file.text, file.name, file.type);
     if (kind === 'json') rememberBackup(now); // 只有完整備份能用來還原，CSV 不算
-    msg.ok(`已下載 ${file.name}（學生 ${tables.students.length}、成績 ${tables.exam_scores.length}、排名 ${tables.exam_rankings.length} 筆）。`);
+    msg.ok(`已下載 ${file.name}（學生 ${tables.students.length}、成績 ${tables.exam_scores.length}、排名 ${tables.exam_rankings.length}、備註 ${tables.exam_notes?.length ?? 0} 筆）。`);
   } catch (error) {
     console.error(error);
     msg.error(describeError(error, '下載備份'));
@@ -472,7 +582,7 @@ async function handleRestoreFile(file, msg) {
     const name = backupFilename('restore', 'sql', Date.now());
     downloadText(sql, name, 'application/sql');
     const t = backup.tables;
-    msg.ok(`已產生 ${name}（學生 ${t.students.length}、成績 ${t.exam_scores.length}、排名 ${t.exam_rankings.length} 筆）。請到 Supabase SQL Editor 執行。`);
+    msg.ok(`已產生 ${name}（學生 ${t.students.length}、成績 ${t.exam_scores.length}、排名 ${t.exam_rankings.length}、備註 ${t.exam_notes?.length ?? 0} 筆）。請到 Supabase SQL Editor 執行。`);
   } catch (error) {
     // 我們自己丟出的 BackupError 是給家長看的中文；其他非預期錯誤只顯示通用訊息，細節留在 console
     if (error instanceof BackupError) msg.error(error.message);
@@ -548,7 +658,7 @@ async function handleAddAdmin(e, msg) {
 
 /* ================= 路由與初始化 ================= */
 function renderRoute() {
-  const views = entry.status?.role === 'super_admin' ? ADMIN_VIEWS : { scores: 1, ranks: 1, students: 1, materials: 1, backup: 1 };
+  const views = entry.status?.role === 'super_admin' ? ADMIN_VIEWS : { scores: 1, ranks: 1, notes: 1, students: 1, materials: 1, backup: 1 };
   const { name, arg } = parseRoute(location.hash, views);
   const current = name === 'home' ? 'scores' : name;
   document.querySelectorAll('#entryPanel .view').forEach((v) => (v.hidden = v.dataset.view !== current));
@@ -624,7 +734,7 @@ async function init() {
   if (status.role === 'none') return showPanel('noAccessPanel');
 
   const [studentsRes, subjectsRes] = await Promise.all([
-    sbClient.from('students').select('id, name, theme_color, enrolled_year').order('enrolled_year'),
+    sbClient.from('students').select('*').order('enrolled_year'),
     sbClient.from('subjects').select('code, display_name, sort_order').order('sort_order'),
   ]);
   if (studentsRes.error || subjectsRes.error) {
@@ -638,15 +748,19 @@ async function init() {
 
   const scoreMsg = messageArea(document.querySelector('[data-msg="score"]'), 'score-msg');
   const rankMsg = messageArea(document.querySelector('[data-msg="rank"]'), 'rank-msg');
+  const noteMsg = messageArea(document.querySelector('[data-msg="note"]'), 'note-msg');
+  document.getElementById('noteContent').setAttribute('aria-describedby', `noteHint ${noteMsg.errorId}`);
   const adminMsg = messageArea(document.querySelector('[data-msg="admin"]'), 'admin-msg');
   for (const id of ['rankValue', 'rankTotal']) document.getElementById(id).setAttribute('aria-describedby', rankMsg.errorId);
   document.getElementById('newAdminEmail').setAttribute('aria-describedby', `adminEmailHint ${adminMsg.errorId}`);
 
   buildExamPicker(document.querySelector('[data-picker="score"]'), 'score', () => loadExistingScores(scoreMsg));
   buildExamPicker(document.querySelector('[data-picker="rank"]'), 'rank', () => loadExistingRank(rankMsg));
+  buildExamPicker(document.querySelector('[data-picker="note"]'), 'note', () => loadExistingNote(noteMsg));
   buildSubjectInputs(scoreMsg);
   document.getElementById('scoreForm').addEventListener('submit', (e) => handleScoreSubmit(e, scoreMsg));
   document.getElementById('rankForm').addEventListener('submit', (e) => handleRankSubmit(e, rankMsg));
+  document.getElementById('noteForm').addEventListener('submit', (e) => handleNoteSubmit(e, noteMsg));
   renderStudents();
 
   const backupMsg = messageArea(document.querySelector('[data-msg="backup"]'), 'backup-msg');
@@ -662,7 +776,7 @@ async function init() {
   showLastBackup();
   initMaterials();
   // 表單有輸入就標記「未儲存」；儲存成功或重新帶入那次段考時清除（離開本頁前會提醒）
-  for (const id of ['scoreForm', 'rankForm', 'addAdminForm', 'studentCards']) {
+  for (const id of ['scoreForm', 'rankForm', 'noteForm', 'addAdminForm', 'studentCards']) {
     document.getElementById(id).addEventListener('input', () => siteNav.markDirty());
   }
 
@@ -683,6 +797,7 @@ async function init() {
   lastView = renderRoute();
   loadExistingScores(scoreMsg);
   loadExistingRank(rankMsg);
+  loadExistingNote(noteMsg);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

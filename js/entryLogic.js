@@ -76,6 +76,27 @@ function buildScoreChanges(existing, inputs, subjects) {
   return { upserts, deletes, errors };
 }
 
+// 目標分數：規則同單科分數，空白＝不設目標。inputs：{ average 或科目代碼: 原始輸入 }；fields：[{ code, display_name }]
+function buildGoals(inputs, fields) {
+  const goals = {};
+  const errors = [];
+  for (const f of fields) {
+    const parsed = parseScoreInput(inputs[f.code]);
+    if (!parsed.ok) errors.push({ code: f.code, message: `${f.display_name}：${parsed.error}` });
+    else if (parsed.value != null) goals[f.code] = parsed.value;
+  }
+  return { goals, errors };
+}
+
+// 考後備註：去掉前後空白、換行統一成 \n；空字串＝沒有備註（既有的會刪除）
+const NOTE_MAX_LENGTH = 500;
+function validateNote(raw) {
+  const text = String(raw ?? '').replace(/\r\n?/g, '\n').trim();
+  if (text.length > NOTE_MAX_LENGTH) return { ok: false, error: `備註最多 ${NOTE_MAX_LENGTH} 個字，目前 ${text.length} 個字。` };
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return { ok: false, error: '備註裡有無法儲存的特殊字元，請重新輸入那一段。' };
+  return { ok: true, value: text };
+}
+
 // 校排名：正整數，且名次 ≤ 總人數
 function validateRanking(rankRaw, totalRaw) {
   const rankText = String(rankRaw ?? '').trim();
@@ -163,6 +184,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     THEME_SWATCHES, AVATAR_PRESET_OPTIONS, AVATAR_ALLOWED_TYPES, AVATAR_MAX_SOURCE_BYTES, AVATAR_BUCKET_MAX_BYTES, AVATAR_OUTPUT_SIZE,
     isAllowedThemeColor, isAllowedAvatarPreset, validateStudentName, parseScoreInput, buildScoreChanges,
+    buildGoals, validateNote, NOTE_MAX_LENGTH,
     validateRanking, validateEmail, validateAvatarFile, squareCropRect, avatarObjectPath, avatarObjectPaths, versionedAvatarUrl,
     parseAuthRedirectError, authErrorMessage,
   };

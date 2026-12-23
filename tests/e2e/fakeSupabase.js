@@ -7,11 +7,11 @@
   const db = {
     admins: [{ email: 'parent@example.com', role: 'super_admin', created_at: now() }],
     students: [
-      { id: S(1), name: 'Enisa', theme_color: '#F28B6D', avatar_preset: 'bear', avatar_url: null, enrolled_year: 2025 },
-      { id: S(2), name: 'Milo', theme_color: '#3FA796', avatar_preset: 'bunny', avatar_url: null, enrolled_year: 2026 },
+      { id: S(1), name: 'Enisa', theme_color: '#F28B6D', avatar_preset: 'bear', avatar_url: null, enrolled_year: 2025, goals: {} },
+      { id: S(2), name: 'Milo', theme_color: '#3FA796', avatar_preset: 'bunny', avatar_url: null, enrolled_year: 2026, goals: {} },
     ],
     subjects: ['chinese', 'english', 'math', 'science', 'social'].map((c, i) => ({ code: c, display_name: ['國文', '英文', '數學', '自然', '社會'][i], sort_order: i + 1 })),
-    exam_scores: [], exam_rankings: [],
+    exam_scores: [], exam_rankings: [], exam_notes: [],
     motivational_quotes: [{ id: 1, category: 'progress', content: '每一步都算數', is_active: true }, { id: 2, category: 'stable', content: '穩穩向前', is_active: true }],
     material_folders: [], materials: [],
   };
@@ -67,13 +67,13 @@
       insert(rows) { st.op = 'insert'; st.payload = Array.isArray(rows) ? rows : [rows]; return b; },
       update(patch) { st.op = 'update'; st.payload = patch; return b; },
       delete() { st.op = 'delete'; return b; },
-      upsert(rows) { st.op = 'upsert'; st.payload = Array.isArray(rows) ? rows : [rows]; return b; },
+      upsert(rows, opts = {}) { st.op = 'upsert'; st.conflict = opts.onConflict?.split(','); st.payload = Array.isArray(rows) ? rows : [rows]; return b; },
       then(res, rej) { return Promise.resolve().then(run).then(res, rej); },
     };
     function run() {
       log.push([table, st.op]);
       const rows = db[table];
-      if (!rows) return { data: null, error: { message: `relation ${table} does not exist` } };
+      if (!rows) return { data: null, error: { code: 'PGRST205', message: `relation ${table} does not exist` } };
       const match = (r) => st.filters.every((f) => f(r));
       let out;
       if (st.op === 'select' && ((fakeMode === 'studentsfail' && table === 'students') || (fakeMode === 'indexfail' && table === 'subjects')
@@ -82,7 +82,9 @@
       }
       if (st.op === 'select') {
         if (!session && ['materials', 'material_folders'].includes(table)) return { data: null, error: { message: `permission denied for table ${table}`, code: '42501' } };
+        if (table === 'exam_notes' && !session) return { data: null, error: { message: `permission denied for table ${table}`, code: '42501' } };
         out = rows.filter(match);
+        if (table === 'exam_notes' && session.role === 'none') out = [];
         if (table === 'materials' && isViewer()) out = out.filter((r) => !r.is_learned);
         if (st.range) out = out.slice(st.range[0], st.range[1] + 1);
       } else if (st.op === 'insert' || st.op === 'upsert') {
@@ -98,7 +100,11 @@
         });
         const err = out.find((r) => r.__err);
         if (err) return { data: null, error: err.__err };
-        rows.push(...out);
+        out.forEach((r) => {
+          const old = st.conflict && rows.find((x) => st.conflict.every((c) => x[c] === r[c]));
+          if (old) Object.assign(old, { ...r, id: old.id, created_at: old.created_at });
+          else rows.push(r);
+        });
         if (table === 'materials' && failOnce('insertLost')) return { data: null, error: { message: 'Failed to fetch' } }; // 已寫入但回應遺失
       } else if (st.op === 'update') {
         out = rows.filter(match).filter((r) => !(table === 'material_folders' && r.is_system));
