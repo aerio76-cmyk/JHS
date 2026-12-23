@@ -212,38 +212,6 @@ function safeThemeColor(value, fallback) {
   return typeof value === 'string' && /^#[0-9A-Fa-f]{6}$/.test(value) ? value : fallback;
 }
 
-const AVATAR_PRESETS = ['cat', 'bunny', 'bear', 'penguin'];
-const AVATAR_URL_PATTERN = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\//;
-const AVATAR_PATH_PREFIX = '/storage/v1/object/public/avatars/';
-
-// 上傳的頭像網址是否可用：https、（有給 allowedOrigin 時）必須是本專案的 Supabase、
-// 路徑在 avatars bucket 內，且不含 ..（含 %2e%2e 這類編碼後的寫法）
-function isSafeAvatarUrl(url, allowedOrigin) {
-  if (typeof url !== 'string' || !AVATAR_URL_PATTERN.test(url)) return false;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  if (allowedOrigin && parsed.origin !== allowedOrigin) return false;
-  let raw;
-  try {
-    raw = decodeURIComponent(url);
-  } catch {
-    return false;
-  }
-  return !raw.includes('..') && parsed.pathname.startsWith(AVATAR_PATH_PREFIX);
-}
-
-// 頭像來源：合法的上傳網址優先，其次預設款，最後退回 cat
-function avatarSrc(student, allowedOrigin) {
-  const url = student?.avatar_url;
-  if (isSafeAvatarUrl(url, allowedOrigin)) return url;
-  const preset = AVATAR_PRESETS.includes(student?.avatar_preset) ? student.avatar_preset : 'cat';
-  return `assets/avatars/${preset}.svg`;
-}
-
 // 書房首頁的人物：小女孩（girl）、小男孩（boy）。不新增資料表或欄位：
 // 先依英文名對應（byName），名字不在對照表時依入學年排序（students 已排序）第 1 位＝girl、第 2 位＝boy；第 3 位以後沒有人物。
 const CHARACTERS = ['girl', 'boy'];
@@ -303,10 +271,10 @@ function parseRoute(hash, views) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    parseRoute, examBackTarget, isSafeAvatarUrl,
+    parseRoute, examBackTarget,
     ALL_SLOTS, slotShortLabel, slotLongLabel, round1, formatScore, diffText, rankDeltaText,
     heatLevel, rankChange, computeMilestones, topSubject, highlightSubject, termAverages,
-    pickQuote, quoteForSitting, safeThemeColor, AVATAR_PRESETS, avatarSrc,
+    pickQuote, quoteForSitting, safeThemeColor,
     cleanGoals, goalText,
     characterFor, stickerSrc, stampSrc, timeOfDay, seasonDecor,
   };

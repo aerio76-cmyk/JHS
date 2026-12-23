@@ -93,11 +93,6 @@ test('thumbCropRect：橫圖取中間、直圖取最上面、不放大', () => {
   assert.equal(L.thumbCropRect(0, 0), null);
 });
 
-test('avatarDecodeSize：短邊縮到 512', () => {
-  assert.deepEqual(L.avatarDecodeSize(4032, 3024, 512), { width: 683, height: 512 });
-  assert.deepEqual(L.avatarDecodeSize(300, 200, 512), { width: 300, height: 200 });
-});
-
 test('validateImageSource：格式、空檔、10 MB 上限', () => {
   const f = (type, size, name = 'a.jpg') => ({ type, size, name });
   assert.equal(L.validateImageSource(f('image/jpeg', 1000)).ok, true);

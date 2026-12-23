@@ -4,14 +4,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../js/entryLogic.js');
 const {
-  THEME_SWATCHES, AVATAR_PRESET_OPTIONS, AVATAR_MAX_SOURCE_BYTES,
-  isAllowedThemeColor, isAllowedAvatarPreset, validateStudentName, parseScoreInput, buildScoreChanges,
-  validateRanking, validateEmail, validateAvatarFile, squareCropRect, avatarObjectPath, avatarObjectPaths, versionedAvatarUrl,
+  THEME_SWATCHES,
+  isAllowedThemeColor, validateStudentName, parseScoreInput, buildScoreChanges,
+  validateRanking, validateEmail,
 } = L;
 
-const MB10 = 10 * 1024 * 1024;
 
-// ---------- 色票 / 預設頭像 ----------
+// ---------- 色票 ----------
 
 test('THEME_SWATCHES：6 色、hex 格式正確且不重複', () => {
   assert.equal(THEME_SWATCHES.length, 6);
@@ -36,14 +35,6 @@ test('isAllowedThemeColor：色票外、格式變形、怪值一律 false 且不
 test('isAllowedThemeColor：陣列 ["#F28B6D"] 經 String() 會被接受（鎖住現行行為）', () => {
   // String(['#F28B6D']) === '#F28B6D'；呼叫端只會傳字串，記錄即可
   assert.equal(isAllowedThemeColor(['#F28B6D']), true);
-});
-
-test('AVATAR_PRESET_OPTIONS / isAllowedAvatarPreset：只接受 cat/bunny/bear/penguin', () => {
-  assert.deepEqual(AVATAR_PRESET_OPTIONS.map((p) => p.id), ['cat', 'bunny', 'bear', 'penguin']);
-  for (const id of ['cat', 'bunny', 'bear', 'penguin']) assert.equal(isAllowedAvatarPreset(id), true);
-  for (const id of ['Cat', 'CAT', ' cat', 'cat ', 'dog', '', null, undefined, 0, {}, '<script>', '__proto__', 'constructor']) {
-    assert.equal(isAllowedAvatarPreset(id), false, `應拒絕 ${String(id)}`);
-  }
 });
 
 // ---------- validateStudentName ----------
@@ -342,188 +333,6 @@ test('validateEmail：javascript: 前綴現行接受（不含禁止字元；呼�
   assert.equal(validateEmail('javascript:alert(1)@x.com').ok, true);
 });
 
-// ---------- validateAvatarFile ----------
-
-const file = (o) => ({ name: 'pic.png', type: 'image/png', size: 1024, ...o });
-
-test('validateAvatarFile：null / undefined 回錯誤', () => {
-  for (const v of [null, undefined, 0, '']) {
-    const r = validateAvatarFile(v);
-    assert.equal(r.ok, false);
-    assert.equal(typeof r.error, 'string');
-  }
-});
-
-test('validateAvatarFile：jpeg / png / webp 接受', () => {
-  for (const type of ['image/jpeg', 'image/png', 'image/webp']) assert.deepEqual(validateAvatarFile(file({ type })), { ok: true });
-});
-
-test('validateAvatarFile：其他 MIME（含 svg、gif、大小寫變形、空字串）拒絕，訊息含檔名', () => {
-  for (const type of ['image/gif', 'image/svg+xml', 'image/heic', 'IMAGE/PNG', 'image/jpg', 'image/png ', '', undefined, 'text/html', 'application/octet-stream']) {
-    const r = validateAvatarFile(file({ type, name: 'evil.file' }));
-    assert.equal(r.ok, false, String(type));
-    assert.ok(r.error.includes('evil.file'));
-  }
-});
-
-test('validateAvatarFile：size 0 拒絕且訊息含檔名', () => {
-  const r = validateAvatarFile(file({ size: 0, name: 'empty.png' }));
-  assert.equal(r.ok, false);
-  assert.ok(r.error.includes('empty.png'));
-});
-
-test('validateAvatarFile：size 1 byte 接受；剛好 10 MB 接受；10 MB + 1 拒絕', () => {
-  assert.equal(AVATAR_MAX_SOURCE_BYTES, MB10);
-  assert.equal(validateAvatarFile(file({ size: 1 })).ok, true);
-  assert.equal(validateAvatarFile(file({ size: MB10 })).ok, true);
-  const r = validateAvatarFile(file({ size: MB10 + 1, name: 'big.png' }));
-  assert.equal(r.ok, false);
-  assert.ok(r.error.includes('big.png'));
-});
-
-test('validateAvatarFile：size 為負數、NaN、缺少 → 拒絕；Infinity → 拒絕', () => {
-  for (const size of [-1, NaN, undefined, null, Infinity]) {
-    assert.equal(validateAvatarFile(file({ size })).ok, false, String(size));
-  }
-});
-
-test('validateAvatarFile：缺檔名時用預設字樣、不丟例外', () => {
-  const r = validateAvatarFile({ type: 'image/gif', size: 10 });
-  assert.equal(r.ok, false);
-  assert.ok(r.error.includes('這個檔案'));
-});
-
-test('validateAvatarFile：XSS 檔名與超長檔名不炸（訊息原樣含檔名，呼叫端須以純文字顯示）', () => {
-  const xss = '<img src=x onerror=alert(1)>.gif';
-  assert.ok(validateAvatarFile(file({ type: 'image/gif', name: xss })).error.includes(xss));
-  const long = 'a'.repeat(100_000) + '.gif';
-  assert.equal(validateAvatarFile(file({ type: 'image/gif', name: long })).ok, false);
-});
-
-// ---------- squareCropRect ----------
-
-test('squareCropRect：正方形原圖', () => {
-  assert.deepEqual(squareCropRect(1000, 1000), { sx: 0, sy: 0, side: 1000, output: 512 });
-  assert.deepEqual(squareCropRect(512, 512), { sx: 0, sy: 0, side: 512, output: 512 });
-});
-
-test('squareCropRect：橫圖、直圖置中', () => {
-  assert.deepEqual(squareCropRect(1600, 900), { sx: 350, sy: 0, side: 900, output: 512 });
-  assert.deepEqual(squareCropRect(900, 1600), { sx: 0, sy: 350, side: 900, output: 512 });
-});
-
-test('squareCropRect：奇數差值向下取整', () => {
-  assert.deepEqual(squareCropRect(5, 2), { sx: 1, sy: 0, side: 2, output: 2 });
-  assert.deepEqual(squareCropRect(2, 5), { sx: 0, sy: 1, side: 2, output: 2 });
-  assert.deepEqual(squareCropRect(1001, 1000), { sx: 0, sy: 0, side: 1000, output: 512 });
-  assert.deepEqual(squareCropRect(1003, 1000), { sx: 1, sy: 0, side: 1000, output: 512 });
-});
-
-test('squareCropRect：極寬 / 極窄圖', () => {
-  assert.deepEqual(squareCropRect(4000, 10), { sx: 1995, sy: 0, side: 10, output: 10 });
-  assert.deepEqual(squareCropRect(10, 4000), { sx: 0, sy: 1995, side: 10, output: 10 });
-  assert.deepEqual(squareCropRect(100000, 1), { sx: 49999, sy: 0, side: 1, output: 1 });
-});
-
-test('squareCropRect：1×1 不放大', () => {
-  assert.deepEqual(squareCropRect(1, 1), { sx: 0, sy: 0, side: 1, output: 1 });
-});
-
-test('squareCropRect：裁切範圍一定落在原圖內', () => {
-  for (const [w, h] of [[4000, 10], [10, 4000], [1, 1], [5, 2], [7, 3], [3000, 2999], [12345, 678]]) {
-    const r = squareCropRect(w, h);
-    assert.ok(r.sx >= 0 && r.sy >= 0);
-    assert.ok(r.sx + r.side <= w && r.sy + r.side <= h, `${w}x${h}`);
-    assert.ok(r.output <= r.side && r.output <= 512);
-  }
-});
-
-test('squareCropRect：自訂 outputSize', () => {
-  assert.deepEqual(squareCropRect(1000, 800, 256), { sx: 100, sy: 0, side: 800, output: 256 });
-  assert.deepEqual(squareCropRect(100, 100, 256), { sx: 0, sy: 0, side: 100, output: 100 });
-});
-
-test('squareCropRect：寬或高 ≤ 0、NaN、非數字 → null', () => {
-  for (const [w, h] of [[0, 100], [100, 0], [0, 0], [-1, 100], [100, -1], [NaN, 100], [100, NaN],
-    [undefined, 100], [null, 100], ['abc', 100], [100, {}], [undefined, undefined]]) {
-    assert.equal(squareCropRect(w, h), null, `${String(w)}x${String(h)}`);
-  }
-});
-
-test('squareCropRect：Infinity 寬/高回 null', () => {
-  assert.equal(squareCropRect(Infinity, 100), null);
-  assert.equal(squareCropRect(Infinity, Infinity), null);
-  assert.equal(squareCropRect(100, -Infinity), null);
-});
-
-test('squareCropRect：數字字串不接受（只吃真正的數字）', () => {
-  assert.equal(squareCropRect('100', '50'), null);
-});
-
-// ---------- avatarObjectPath / avatarObjectPaths ----------
-
-test('avatarObjectPath：webp → .webp，其他 → .jpg', () => {
-  const id = '6f1c2a3b-0000-4000-8000-000000000001';
-  assert.equal(avatarObjectPath(id, 'image/webp'), `${id}.webp`);
-  for (const mime of ['image/jpeg', 'image/png', 'IMAGE/WEBP', '', undefined, null]) {
-    assert.equal(avatarObjectPath(id, mime), `${id}.jpg`, String(mime));
-  }
-});
-
-test('avatarObjectPaths：同時包含 webp 與 jpg，且與 avatarObjectPath 一致', () => {
-  const id = 'abc';
-  assert.deepEqual(avatarObjectPaths(id), ['abc.webp', 'abc.jpg']);
-  assert.ok(avatarObjectPaths(id).includes(avatarObjectPath(id, 'image/webp')));
-  assert.ok(avatarObjectPaths(id).includes(avatarObjectPath(id, 'image/jpeg')));
-});
-
-test('avatarObjectPath：id 為 null/undefined 不丟例外', () => {
-  assert.doesNotThrow(() => avatarObjectPath(null, 'image/webp'));
-  assert.doesNotThrow(() => avatarObjectPaths(undefined));
-});
-
-// ---------- versionedAvatarUrl ----------
-
-test('versionedAvatarUrl：加上 ?v=', () => {
-  assert.equal(versionedAvatarUrl('https://x.supabase.co/a/b.webp', 123), 'https://x.supabase.co/a/b.webp?v=123');
-});
-
-test('versionedAvatarUrl：移除原有 query（含多個 ? 與空 query）', () => {
-  assert.equal(versionedAvatarUrl('https://h/a.jpg?v=1&x=2', 5), 'https://h/a.jpg?v=5');
-  assert.equal(versionedAvatarUrl('https://h/a.jpg?', 5), 'https://h/a.jpg?v=5');
-  assert.equal(versionedAvatarUrl('https://h/a.jpg?a=1?b=2', 5), 'https://h/a.jpg?v=5');
-});
-
-test('versionedAvatarUrl：重複套用只保留最後版本', () => {
-  const u = versionedAvatarUrl(versionedAvatarUrl('https://h/a.jpg', 1), 2);
-  assert.equal(u, 'https://h/a.jpg?v=2');
-});
-
-test('versionedAvatarUrl：版本字串會 encodeURIComponent', () => {
-  assert.equal(versionedAvatarUrl('https://h/a.jpg', 'a b&c=d#e'), 'https://h/a.jpg?v=a%20b%26c%3Dd%23e');
-  assert.equal(versionedAvatarUrl('https://h/a.jpg', '<script>'), 'https://h/a.jpg?v=%3Cscript%3E');
-  assert.equal(versionedAvatarUrl('https://h/a.jpg', '版本'), 'https://h/a.jpg?v=%E7%89%88%E6%9C%AC');
-});
-
-test('versionedAvatarUrl：Date.now() 數字版本', () => {
-  const now = 1760000000000;
-  assert.equal(versionedAvatarUrl('https://h/a.jpg', now), `https://h/a.jpg?v=${now}`);
-});
-
-test('versionedAvatarUrl：怪值不丟例外', () => {
-  assert.doesNotThrow(() => versionedAvatarUrl(null, undefined));
-  assert.doesNotThrow(() => versionedAvatarUrl('', ''));
-  assert.equal(versionedAvatarUrl('', ''), '?v=');
-});
-
-test('versionedAvatarUrl：孤立代理字元（lone surrogate）版本會讓 encodeURIComponent 丟 URIError（鎖住行為）', () => {
-  assert.throws(() => versionedAvatarUrl('https://h/a.jpg', '\uD800'), URIError);
-});
-
-test('versionedAvatarUrl：URL 含 #fragment 時，?v= 插在 # 之前', () => {
-  assert.equal(versionedAvatarUrl('https://h/a.jpg#x', 1), 'https://h/a.jpg?v=1#x');
-  assert.equal(versionedAvatarUrl('https://h/a.jpg?old=1#x', 2), 'https://h/a.jpg?v=2#x');
-});
 
 // ---------- OAuth 導回錯誤（2026-11-02） ----------
 const { parseAuthRedirectError, authErrorMessage } = require('../js/entryLogic.js');

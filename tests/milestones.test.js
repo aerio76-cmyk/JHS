@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { buildSittings, sittingKey } = require('../js/stats.js');
 const {
   heatLevel, rankChange, computeMilestones, topSubject, highlightSubject, termAverages,
-  pickQuote, quoteForSitting, safeThemeColor, avatarSrc, diffText, rankDeltaText, formatScore,
+  pickQuote, quoteForSitting, safeThemeColor, diffText, rankDeltaText, formatScore,
 } = require('../js/milestones.js');
 
 const SUBJECTS = [
@@ -454,52 +454,6 @@ test('safeThemeColor：非法值退回 fallback', () => {
   for (const v of bad) assert.equal(safeThemeColor(v, 'FB'), 'FB', `應拒絕 ${String(v)}`);
 });
 
-/* ---------- avatarSrc ---------- */
-
-const OK_URL = 'https://abcdef123.supabase.co/storage/v1/object/public/avatars/u1.png';
-
-test('avatarSrc：合法上傳網址優先', () => {
-  assert.equal(avatarSrc({ avatar_url: OK_URL, avatar_preset: 'bear' }), OK_URL);
-});
-
-test('avatarSrc：預設款 cat/bunny/bear/penguin', () => {
-  for (const p of ['cat', 'bunny', 'bear', 'penguin']) assert.equal(avatarSrc({ avatar_preset: p }), `assets/avatars/${p}.svg`);
-});
-
-test('avatarSrc：非法網址退回預設款', () => {
-  const bad = [
-    'javascript:alert(1)',
-    'http://abc.supabase.co/storage/v1/object/public/avatars/x.png',
-    'https://evil.com/storage/v1/object/public/avatars/x.png',
-    'https://abc.supabase.co.evil.com/storage/v1/object/public/avatars/x.png',
-    'https://evil.com/?https://abc.supabase.co/storage/v1/object/public/avatars/',
-    'https://abc.supabase.co/storage/v1/object/public/other/x.png',
-    'https://a.b.supabase.co/storage/v1/object/public/avatars/x.png',
-    '../../storage/v1/object/public/avatars/x.png',
-    ' ' + OK_URL,
-    '', null,
-  ];
-  for (const u of bad) assert.equal(avatarSrc({ avatar_url: u, avatar_preset: 'bunny' }), 'assets/avatars/bunny.svg', `應拒絕 ${u}`);
-});
-
-test('avatarSrc：非法預設款退回 cat', () => {
-  const bad = ['dog', '../../etc/passwd', 'cat.svg', 'CAT', 'javascript:alert(1)', '__proto__', 'constructor', '', null, undefined, 1];
-  for (const p of bad) assert.equal(avatarSrc({ avatar_preset: p }), 'assets/avatars/cat.svg', `應拒絕 ${String(p)}`);
-});
-
-test('avatarSrc：空物件 → cat', () => {
-  assert.equal(avatarSrc({}), 'assets/avatars/cat.svg');
-});
-
-test('avatarSrc：avatars/ 之後含 ../ 一律拒絕，退回預設款', () => {
-  const s = { avatar_url: 'https://abc.supabase.co/storage/v1/object/public/avatars/../../private/x.png', avatar_preset: 'bear' };
-  assert.equal(avatarSrc(s), 'assets/avatars/bear.svg');
-});
-
-test('avatarSrc：student 為 null／undefined 時退回 cat，不會炸', () => {
-  assert.equal(avatarSrc(null), 'assets/avatars/cat.svg');
-  assert.equal(avatarSrc(undefined), 'assets/avatars/cat.svg');
-});
 
 /* ---------- diffText / rankDeltaText / formatScore ---------- */
 
@@ -543,7 +497,7 @@ test('formatScore：null／undefined／NaN → —；一般數值保留 1 位小
 });
 
 /* ---------- reviewer 回報後的修正（2026-10-19） ---------- */
-const { parseRoute, isSafeAvatarUrl } = require('../js/milestones.js');
+const { parseRoute } = require('../js/milestones.js');
 
 const VIEWS = { home: 1, growth: 1, map: 1, history: 1, exam: 1 };
 
@@ -558,21 +512,6 @@ test('parseRoute：原型鏈上的名稱與未知路由一律退回首頁', () =
   for (const h of ['#/constructor', '#/__proto__', '#/toString', '#/hasOwnProperty', '#/nope', '#/<img src=x>']) {
     assert.equal(parseRoute(h, VIEWS).name, 'home', h);
   }
-});
-
-test('isSafeAvatarUrl：只接受本專案 origin 的 avatars 路徑', () => {
-  const origin = 'https://abc123.supabase.co';
-  assert.equal(isSafeAvatarUrl(`${origin}/storage/v1/object/public/avatars/s1.webp?v=1`, origin), true);
-  assert.equal(isSafeAvatarUrl('https://other99.supabase.co/storage/v1/object/public/avatars/s1.webp', origin), false);
-  assert.equal(isSafeAvatarUrl(`${origin}/storage/v1/object/public/avatars/%2e%2e/private/x.png`, origin), false);
-  assert.equal(isSafeAvatarUrl(`${origin}/storage/v1/object/public/avatars/%2E%2E%2Fx.png`, origin), false);
-  assert.equal(isSafeAvatarUrl(`${origin}/storage/v1/object/public/avatars/%E0%A4%A`, origin), false); // 壞掉的編碼
-  assert.equal(isSafeAvatarUrl(null, origin), false);
-});
-
-test('avatarSrc：有 allowedOrigin 時，別的 Supabase 專案退回預設款', () => {
-  const s = { avatar_url: 'https://other99.supabase.co/storage/v1/object/public/avatars/x.webp', avatar_preset: 'penguin' };
-  assert.equal(avatarSrc(s, 'https://abc123.supabase.co'), 'assets/avatars/penguin.svg');
 });
 
 test('平均新高：缺科段考的高平均不會壓掉之後齊全段考的新高', () => {

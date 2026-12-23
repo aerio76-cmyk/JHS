@@ -1,6 +1,6 @@
 // 圖片處理（頭像與學習資料共用）。
 // 純函式（檔頭解析、尺寸計算、檔案檢查）不碰 DOM，瀏覽器與 node --test 共用；
-// 瀏覽器專用的解碼與編碼（decodeScaled、encodeCanvas、processMaterialImage、processAvatarImage）只在呼叫時才用到 DOM。
+// 瀏覽器專用的解碼與編碼（decodeScaled、encodeCanvas、processMaterialImage）只在呼叫時才用到 DOM。
 //
 // 記憶體：先從檔頭讀出尺寸，超過像素上限的圖片「不解碼」直接拒絕；能用 createImageBitmap 的縮放選項時，
 // 解碼當下就縮小，避免整張大圖展開在記憶體裡（手機照片 4000×3000 展開約 48 MB）。
@@ -124,13 +124,6 @@ function thumbCropRect(width, height, size = MATERIAL_THUMB_SIZE) {
   };
 }
 
-// 頭像：先把短邊縮到 output（解碼時就縮），再置中裁正方形
-function avatarDecodeSize(width, height, output) {
-  if (!(width > 0 && height > 0)) return null;
-  const scale = Math.min(1, output / Math.min(width, height));
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
-}
-
 /* ---------------- 檔案檢查 ---------------- */
 function validateImageSource(file) {
   if (!file) return { ok: false, retryable: false, error: '沒有選到檔案。' };
@@ -249,30 +242,10 @@ async function processMaterialImage(file) {
  * 頭像：檢查 → 讀檔頭 → 解碼時把短邊縮到 512 → 置中裁正方形 → 編碼。
  * 回傳 { canvas, blob }（canvas 給預覽用，呼叫端用完要自己釋放）。
  */
-async function processAvatarImage(file, output) {
-  const fail = (error) => { const e = new Error(error); e.userMessage = error; throw e; };
-  const v = validateImageSource(file);
-  if (!v.ok) fail(v.error);
-  const header = await readHeaderOf(file);
-  const hv = checkImageHeader(header, file);
-  if (!hv.ok) fail(hv.error);
-  const size = avatarDecodeSize(header.width, header.height, output);
-  const bitmap = await decodeScaled(file, size.width);
-  try {
-    // 以實際解碼出來的尺寸計算（瀏覽器沒套用縮放選項時也正確）
-    const side = Math.min(bitmap.width, bitmap.height);
-    const out = Math.min(output, side);
-    const canvas = drawToCanvas(bitmap, Math.floor((bitmap.width - side) / 2), Math.floor((bitmap.height - side) / 2), side, side, out, out);
-    const blob = await encodeCanvas(canvas, 0);
-    return { canvas, blob };
-  } finally {
-    bitmap.close();
-  }
-}
 
 if (typeof module !== 'undefined') {
   module.exports = {
     IMAGE_SOURCE_TYPES, IMAGE_MAX_SOURCE_BYTES, IMAGE_MAX_PIXELS, IMAGE_MAX_SIDE, IMAGE_MAX_RATIO, MATERIAL_MAX_WIDTH, MATERIAL_MAX_HEIGHT, MATERIAL_THUMB_SIZE, MATERIAL_MAX_BYTES,
-    readImageHeader, fitWithin, thumbCropRect, avatarDecodeSize, validateImageSource, checkImageHeader,
+    readImageHeader, fitWithin, thumbCropRect, validateImageSource, checkImageHeader,
   };
 }
