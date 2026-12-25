@@ -15,11 +15,13 @@ Python Playwright 裝在 `~/.claude/mcp-envs/playwright`（不是主要的 Pytho
 ~/.claude/mcp-envs/playwright/Scripts/python.exe tests/e2e/admin_e2e.py
 ~/.claude/mcp-envs/playwright/Scripts/python.exe tests/e2e/viewer_e2e.py
 ~/.claude/mcp-envs/playwright/Scripts/python.exe tests/e2e/nav_e2e.py
+~/.claude/mcp-envs/playwright/Scripts/python.exe tests/e2e/entry_e2e.py
 ```
 
 - `admin_e2e.py`：家長端「學習資料」（上傳、補償、資料夾、清理、頭像）。
 - `viewer_e2e.py`：孩子端 `materials.html`（登入、瀏覽、搜尋、放大檢視、session、安全）。
 - `nav_e2e.py`：三個站之間的導覽與返回（每個畫面都有出口、管理員互通、段考回顧依來源返回）。
+- `entry_e2e.py`：家長端刪除校排名、目標分數。沒有 Edge 的環境可加參數 `chromium`。
 
 Windows 主控台若出現編碼錯誤，先設定 `PYTHONIOENCODING=utf-8`。截圖存到 `tests/e2e/screenshots/`（不進版控）。
 最後一行會印出「通過 N／M」；任何 ✗ 都要先查清楚再合併。

@@ -5,6 +5,11 @@ const { loadPGlite, makeDb, run, readSql } = require('./helpers/supabaseStub.js'
 const { buildBackup, parseBackup, buildRestoreSql, BACKUP_ALL_COLUMNS } = require('../js/backupLogic.js');
 
 const PATCH = 'supabase/patches/2026-12-23_goals_notes.sql';
+const CODES_PATCH = 'supabase/patches/2026-12-25_goals_subject_codes.sql';
+const SEED = 'supabase/seed_data.sql';
+// 2026-12-23 當時上線的錯誤規則
+const OLD_CHECK = `alter table public.students drop constraint students_goals_check;
+  alter table public.students add constraint students_goals_check check (goals - array['average', 'chinese', 'english', 'math', 'science', 'social'] = '{}'::jsonb)`;
 const U = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ADMIN = { id: U(1), email: 'parent@example.com' };
 const VIEWER = { id: U(3), email: 'viewer@example.test' };
@@ -43,7 +48,7 @@ test('目標分數與考後備註 patch', async (t) => {
 
   await t.test('goals 約束：只收 0–100 的數字與固定的鍵', async () => {
     const set = (json) => run(db, ADMIN, 'update public.students set goals = $1::text::jsonb where id = $2 returning id', [json, KID]);
-    for (const good of ['{}', '{"average":85}', '{"average":0,"math":100,"social":77.5}']) assert.equal((await set(good)).ok, true, good);
+    for (const good of ['{}', '{"average":85}', '{"average":0,"math":100,"soc":77.5}']) assert.equal((await set(good)).ok, true, good);
     for (const bad of ['{"average":101}', '{"math":-1}', '{"math":"80"}', '{"math":null}', '{"math":[80]}', '{"math":{"a":1}}', '{"other":80}', '[]', '[80]', '80', 'null']) {
       const r = await set(bad);
       assert.equal(r.ok, false, bad);
@@ -78,6 +83,49 @@ test('目標分數與考後備註 patch', async (t) => {
     for (const bad of ['', ' \n ', '字'.repeat(501)]) assert.equal((await run(db, ADMIN, INSERT, [KID, 2, bad])).ok, false);
     assert.equal((await run(db, ADMIN, INSERT, [KID, 2, '字'.repeat(500)])).ok, true);
     assert.equal((await run(db, ADMIN, INSERT, [KID, 1, '重複'])).ok, false);
+  });
+
+  await t.test('正式的科目清單：平均與每一科都能設定目標', async () => {
+    const fresh = await makeDb();
+    await fresh.exec(readSql(SEED));
+    await seed(fresh);
+    await fresh.exec(readSql(PATCH));
+    const codes = (await fresh.query('select code from public.subjects')).rows.map((r) => r.code);
+    assert.equal(codes.length, 5);
+    const canSet = async (code) => (await run(fresh, ADMIN, 'update public.students set goals = $1::text::jsonb returning id', [JSON.stringify({ [code]: 85 })])).ok;
+    for (const code of ['average', ...codes]) assert.equal(await canSet(code), true, code);
+
+    await fresh.exec(OLD_CHECK);
+    assert.equal(await canSet('chi'), false, '先重現上線時的問題');
+    await fresh.query(`update public.students set goals = '{"average":85.5,"math":80}'`);
+    for (let i = 0; i < 2; i++) { // 可重複執行
+      const result = (await fresh.exec(readSql(CODES_PATCH))).at(-1).rows;
+      assert.deepEqual(result.map((r) => [r.code, r.can_set_goal]), codes.map((c) => [c, true]));
+    }
+    for (const code of ['average', ...codes]) assert.equal(await canSet(code), true, code);
+    for (const bad of ['{"chinese":80}', '{"chi":101}', '{"chi":-1}', '{"chi":"80"}', '{"chi":null}', '[]', 'null']) {
+      assert.equal((await run(fresh, ADMIN, 'update public.students set goals = $1::text::jsonb returning id', [bad])).ok, false, bad);
+    }
+    assert.deepEqual((await fresh.query('select goals from public.students')).rows, [{ goals: { average: 85.5, math: 80 } }], '既有目標不變');
+    await fresh.close();
+  });
+
+  await t.test('科目代碼 patch：代碼不是預期的那套也適用；條件不符就中止，舊規則保留', async () => {
+    const fresh = await makeDb();
+    await assert.rejects(fresh.exec(readSql(CODES_PATCH)), /2026-12-23_goals_notes\.sql/);
+    await fresh.exec('rollback');
+    await fresh.exec(readSql(PATCH));
+    const def = async () => (await fresh.query(`select pg_get_constraintdef(oid) d from pg_constraint where conname = 'students_goals_check'`)).rows[0].d;
+    const before = await def();
+    await assert.rejects(fresh.exec(readSql(CODES_PATCH)), /seed_data\.sql/);
+    await fresh.exec('rollback');
+    await fresh.exec(`insert into public.subjects (code, display_name, sort_order) values ('a''b', '怪代碼', 1)`);
+    await assert.rejects(fresh.exec(readSql(CODES_PATCH)), /格式和預期不同/);
+    await fresh.exec('rollback');
+    assert.equal(await def(), before);
+    await fresh.exec(`delete from public.subjects; insert into public.subjects (code, display_name, sort_order) values ('mandarin', '國文', 1)`);
+    assert.deepEqual((await fresh.exec(readSql(CODES_PATCH))).at(-1).rows, [{ code: 'mandarin', display_name: '國文', can_set_goal: true }]);
+    await fresh.close();
   });
 
   const dump = async (d) => Object.fromEntries(await Promise.all(Object.keys(BACKUP_ALL_COLUMNS).map(async (table) => [table,
