@@ -10,7 +10,7 @@
       { id: S(1), name: 'Enisa', theme_color: '#F28B6D', avatar_preset: 'bear', avatar_url: null, enrolled_year: 2025, goals: {} },
       { id: S(2), name: 'Milo', theme_color: '#3FA796', avatar_preset: 'bunny', avatar_url: null, enrolled_year: 2026, goals: {} },
     ],
-    subjects: ['chinese', 'english', 'math', 'science', 'social'].map((c, i) => ({ code: c, display_name: ['國文', '英文', '數學', '自然', '社會'][i], sort_order: i + 1 })),
+    subjects: ['chi', 'eng', 'math', 'sci', 'soc'].map((c, i) => ({ code: c, display_name: ['國文', '英文', '數學', '自然', '社會'][i], sort_order: i + 1 })),
     exam_scores: [], exam_rankings: [], exam_notes: [],
     motivational_quotes: [{ id: 1, category: 'progress', content: '每一步都算數', is_active: true }, { id: 2, category: 'stable', content: '穩穩向前', is_active: true }],
     material_folders: [], materials: [],
@@ -74,6 +74,10 @@
       log.push([table, st.op]);
       const rows = db[table];
       if (!rows) return { data: null, error: { code: 'PGRST205', message: `relation ${table} does not exist` } };
+      if (table === 'exam_rankings' && st.op === 'delete') {
+        if (failOnce('deleteRankNetwork')) return { data: null, error: { message: 'Failed to fetch' } };
+        if (failOnce('deleteRankDenied')) return { data: [], error: null }; // RLS 擋下 DELETE：不報錯、0 筆
+      }
       const match = (r) => st.filters.every((f) => f(r));
       let out;
       if (st.op === 'select' && ((fakeMode === 'studentsfail' && table === 'students') || (fakeMode === 'indexfail' && table === 'subjects')

@@ -25,10 +25,10 @@ end $goals_notes_guard$;
 -- ---------- 1. 目標分數 ----------
 alter table public.students add column if not exists goals jsonb not null default '{}'::jsonb;
 alter table public.students drop constraint if exists students_goals_check;
--- 必須是物件；鍵只能是 average 與五科代碼；值只能是 0–100 的數字
+-- 必須是物件；鍵只能是 average 與五科代碼（同 seed_data.sql；2026-12-25 更正）；值只能是 0–100 的數字
 alter table public.students add constraint students_goals_check check (
   case when jsonb_typeof(goals) = 'object' then
-    goals - array['average', 'chinese', 'english', 'math', 'science', 'social'] = '{}'::jsonb
+    goals - array['average', 'chi', 'eng', 'math', 'sci', 'soc'] = '{}'::jsonb
     and not jsonb_path_exists(goals, 'strict $.* ? (@.type() != "number")')
     and not jsonb_path_exists(goals, 'strict $.* ? (@ < 0 || @ > 100)')
   else false end

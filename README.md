@@ -117,6 +117,8 @@ Authentication 設定建議：**Confirm email、Secure email change 保持開啟
 - `exam_notes`：每次段考一則備註（最多 500 字）。只有管理員能寫；管理員與觀看帳號能讀，匿名讀不到。
 - 兩項都在「資料備份」裡。執行前網站其他功能照常。
 
+`supabase/patches/2026-12-25_goals_subject_codes.sql`：目標分數的檢查規則改用 `subjects` 表裡的科目代碼（12/23 上線的版本寫錯，國文、英文、自然、社會存不進去）。可重複執行；日後若更改科目代碼，要再執行一次。
+
 列印版成長報告（`index.html#/report`）不需要資料庫變更。
 
 ## 全站通用密碼

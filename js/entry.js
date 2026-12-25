@@ -15,6 +15,7 @@ const entry = {
   existingDate: null,
   loadedScoreExam: null, // 最後一次「成功載入」的段考；跟畫面選擇不一致時不准存
   loadedRankExam: null,
+  existingRank: null, // 目前選到那次段考、已在資料庫的排名 { rank, total_students }
   loadedNoteExam: null,
   existingNote: '',
   loadToken: { score: 0, rank: 0, note: 0 }, // 只套用最新一次讀取的結果（避免慢回應蓋掉新選擇）
@@ -250,6 +251,8 @@ async function loadExistingRank(msg) {
   const fields = document.getElementById('rankFields');
   const status = document.getElementById('rankStatus');
   entry.loadedRankExam = null;
+  entry.existingRank = null;
+  document.getElementById('rankDeleteBtn').hidden = true;
   fields.disabled = true;
   document.getElementById('rankValue').value = '';
   document.getElementById('rankTotal').value = '';
@@ -267,6 +270,8 @@ async function loadExistingRank(msg) {
   document.getElementById('rankTotal').value = data ? String(data.total_students) : '';
   status.textContent = data ? `${examLabel(ex)}：目前是第 ${data.rank} 名／共 ${data.total_students} 人。` : `${examLabel(ex)}：還沒有排名紀錄。`;
   entry.loadedRankExam = ex;
+  entry.existingRank = data;
+  document.getElementById('rankDeleteBtn').hidden = !data;
   fields.disabled = false;
 }
 
@@ -301,6 +306,46 @@ async function handleRankSubmit(e, msg) {
   } catch (error) {
     console.error(error);
     msg.error(describeError(error, '儲存'));
+  } finally {
+    form.inert = false;
+    setBusy(button, false);
+  }
+}
+
+// 刪除的對象與確認文字都以「已載入的排名」為準，不看輸入框裡還沒儲存的數字
+async function handleRankDelete(msg) {
+  const form = document.getElementById('rankForm');
+  const button = document.getElementById('rankDeleteBtn');
+  const ex = entry.loadedRankExam;
+  const before = entry.existingRank;
+  if (!before || !sameExam(ex, pickedExam('rank'))) return msg.error('這次段考的排名還沒讀取完成，請稍候再刪除。');
+  const what = `${examLabel(ex)}的第 ${before.rank} 名／共 ${before.total_students} 人`;
+  if (!confirm(`要刪除 ${what} 嗎？（刪除後無法復原）`)) return;
+
+  form.inert = true;
+  setBusy(button, true, '刪除中…');
+  try {
+    // 連同名次一起比對：別的裝置改過數字時不會刪到沒確認過的內容
+    const { data, error } = await examMatch(sbClient.from('exam_rankings').delete(), ex)
+      .eq('rank', before.rank).eq('total_students', before.total_students).select('rank');
+    if (error) throw error;
+    await loadExistingRank();
+    if (data.length) {
+      msg.ok(`已刪除：${what}。如果按錯了，可以照這個數字重新輸入。`);
+    } else if (!entry.loadedRankExam) {
+      msg.error('沒有刪除成功，也無法確認目前的排名，請重新整理頁面。');
+    } else if (!entry.existingRank) {
+      msg.ok(`${examLabel(ex)}已經沒有排名，可能已在其他裝置刪除。`);
+    } else if (entry.existingRank.rank !== before.rank || entry.existingRank.total_students !== before.total_students) {
+      msg.error('這次排名剛剛在其他裝置改過，所以沒有刪除。畫面已更新，請確認後再試一次。');
+    } else {
+      msg.error(describeError(NO_ROWS, '刪除'));
+    }
+    if (button.hidden) document.getElementById('ranksTitle').focus({ preventScroll: true }); // 按鈕消失後，焦點不要遺失
+  } catch (error) {
+    // 失敗時保留畫面上的內容
+    console.error(error);
+    msg.error(describeError(error, '刪除'));
   } finally {
     form.inert = false;
     setBusy(button, false);
@@ -760,6 +805,7 @@ async function init() {
   buildSubjectInputs(scoreMsg);
   document.getElementById('scoreForm').addEventListener('submit', (e) => handleScoreSubmit(e, scoreMsg));
   document.getElementById('rankForm').addEventListener('submit', (e) => handleRankSubmit(e, rankMsg));
+  document.getElementById('rankDeleteBtn').addEventListener('click', () => handleRankDelete(rankMsg));
   document.getElementById('noteForm').addEventListener('submit', (e) => handleNoteSubmit(e, noteMsg));
   renderStudents();
 
